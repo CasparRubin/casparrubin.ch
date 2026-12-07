@@ -99,6 +99,32 @@ test.describe("interactive UI", () => {
       )
       .not.toBe(initialTransform);
   });
+
+  test("photo slice sort scrambles, swaps slices, and exits cleanly", async ({
+    page,
+  }) => {
+    const carousel = getProfileCarousel(page);
+
+    await carousel
+      .getByRole("button", { name: "Scramble photo slices to sort" })
+      .click();
+
+    const slices = carousel.locator('[data-slot="photo-slices"] button');
+    await expect(slices).toHaveCount(4);
+    await expect(carousel).toContainText("Swaps 0");
+
+    await slices.nth(0).click();
+    await expect(slices.nth(0)).toHaveAttribute("aria-pressed", "true");
+    await slices.nth(1).click();
+
+    await expect(carousel).toContainText("Swaps 1");
+
+    await carousel.getByRole("button", { name: "Exit photo sort" }).click();
+    await expect(carousel.locator('[data-slot="photo-slices"]')).toHaveCount(0);
+    await expect(
+      carousel.getByRole("button", { name: "Scramble photo slices to sort" })
+    ).toBeVisible();
+  });
 });
 
 test.describe("mobile layout", () => {
