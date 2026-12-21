@@ -125,6 +125,16 @@
   }
 }
 
+/* Black and white with film grain unifies the photos and masks the soft, low-res sources. */
+.photo-tone {
+  filter: grayscale(1) contrast(1.1);
+}
+
+.photo-grain {
+  background: url("/grain.png") 0 0 / 128px 128px;
+  opacity: 0.5;
+}
+
 /* The photo opens in the same four slices the sorting game uses. */
 @keyframes slice-open {
   to {

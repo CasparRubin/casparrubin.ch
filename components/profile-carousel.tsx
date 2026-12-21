@@ -40,6 +40,10 @@ const images: StaticImageData[] = [
   photo8,
 ];
 
+// On desktop the 3:4 photo covers a full-height column, so its rendered width can
+// come from the viewport height instead of the column width.
+const PHOTO_SIZES = "(max-width: 1023px) 100vw, max(42vw, 75vh)";
+
 const CONTROL_CLASS =
   "flex cursor-pointer items-center gap-2 px-4 font-medium transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary sm:px-5";
 
@@ -188,10 +192,11 @@ export function ProfileCarousel() {
                   src={image}
                   alt={index === 0 ? "Caspar Camille Rubin" : ""}
                   fill
-                  sizes="(max-width: 1023px) 100vw, 42vw"
+                  sizes={PHOTO_SIZES}
+                  quality={90}
                   priority={index === 0}
                   placeholder="blur"
-                  className="object-cover"
+                  className="photo-tone object-cover"
                 />
 
                 {showSlices && (
@@ -226,8 +231,9 @@ export function ProfileCarousel() {
                               src={image}
                               alt=""
                               fill
-                              sizes="(max-width: 1023px) 100vw, 42vw"
-                              className="object-cover"
+                              sizes={PHOTO_SIZES}
+                              quality={90}
+                              className="photo-tone object-cover"
                             />
                           </div>
 
@@ -260,6 +266,11 @@ export function ProfileCarousel() {
           );
         })}
       </CarouselContent>
+
+      <div
+        aria-hidden="true"
+        className="photo-grain pointer-events-none absolute inset-0"
+      />
 
       <div
         aria-hidden="true"
