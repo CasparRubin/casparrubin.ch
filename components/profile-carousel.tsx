@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Image, { type StaticImageData } from "next/image";
 import Autoplay from "embla-carousel-autoplay";
-import { ArrowRight, Check, Shuffle, X } from "lucide-react";
+import { ArrowRight, Shuffle, X } from "lucide-react";
 
 import photo1 from "@/public/caspar/casparCamilleRubin_1200x1600px_1.webp";
 import photo2 from "@/public/caspar/casparCamilleRubin_1200x1600px_2.webp";
@@ -39,6 +39,9 @@ const images: StaticImageData[] = [
   photo7,
   photo8,
 ];
+
+const CONTROL_CLASS =
+  "flex cursor-pointer items-center gap-2 px-4 font-medium transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary sm:px-5";
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -170,25 +173,25 @@ export function ProfileCarousel() {
       setApi={setApi}
       opts={{ loop: true }}
       plugins={[autoplay]}
-      className="group/carousel overflow-hidden rounded-2xl border border-border/70 bg-muted/40 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.22)] ring-1 ring-inset ring-black/5 dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)] dark:ring-white/5"
+      className="flex h-full flex-col [&_[data-slot=carousel-content]]:min-h-0 [&_[data-slot=carousel-content]]:flex-1"
       aria-label="Profile photos"
     >
-      <CarouselContent className="-ml-0">
+      <CarouselContent className="-ml-0 h-full">
         {slides.map((image, index) => {
           const showSlices =
             session !== null && !session.solved && index === activeIndex;
 
           return (
             <CarouselItem key={image.src} className="relative pl-0">
-              <div className="relative aspect-[3/4] w-full overflow-hidden">
+              <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-square lg:aspect-auto lg:h-full">
                 <Image
                   src={image}
                   alt={index === 0 ? "Caspar Camille Rubin" : ""}
                   fill
-                  sizes="(max-width: 1024px) 320px, 380px"
+                  sizes="(max-width: 1023px) 100vw, 42vw"
                   priority={index === 0}
                   placeholder="blur"
-                  className="object-cover saturate-[.92] contrast-[1.03]"
+                  className="object-cover"
                 />
 
                 {showSlices && (
@@ -210,7 +213,7 @@ export function ProfileCarousel() {
                           onClick={() => handleSliceClick(slotIndex)}
                           aria-pressed={isSelected}
                           aria-label={`Slice ${slotIndex + 1}, piece ${pieceIndex + 1}${isSelected ? ", selected" : ""}`}
-                          className="group/slice relative flex-1 cursor-pointer overflow-hidden border-b border-white/25 text-left last:border-b-0 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                          className="group/slice relative flex-1 cursor-pointer overflow-hidden border-b border-white/60 text-left last:border-b-0 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                         >
                           <div
                             className="pointer-events-none absolute inset-x-0"
@@ -223,8 +226,8 @@ export function ProfileCarousel() {
                               src={image}
                               alt=""
                               fill
-                              sizes="(max-width: 1024px) 320px, 380px"
-                              className="object-cover saturate-[.92] contrast-[1.03]"
+                              sizes="(max-width: 1023px) 100vw, 42vw"
+                              className="object-cover"
                             />
                           </div>
 
@@ -232,7 +235,7 @@ export function ProfileCarousel() {
                             aria-hidden="true"
                             className={
                               isSelected
-                                ? "pointer-events-none absolute inset-0 bg-primary/20 ring-2 ring-inset ring-primary transition-colors"
+                                ? "pointer-events-none absolute inset-0 bg-primary/30 ring-4 ring-inset ring-primary transition-colors"
                                 : "pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover/slice:bg-white/10"
                             }
                           />
@@ -240,49 +243,17 @@ export function ProfileCarousel() {
                           <span
                             aria-hidden="true"
                             className={
-                              isSelected
-                                ? "pointer-events-none absolute right-3 bottom-2 rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-primary-foreground shadow-xs"
-                                : isInPlace
-                                  ? "pointer-events-none absolute right-3 bottom-2 rounded-full bg-black/35 px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-emerald-300 backdrop-blur-md"
-                                  : "pointer-events-none absolute right-3 bottom-2 rounded-full bg-black/45 px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-white/90 backdrop-blur-md"
+                              isInPlace
+                                ? "pointer-events-none absolute bottom-0 left-0 flex size-8 items-center justify-center bg-primary text-sm font-medium text-primary-foreground tabular-nums"
+                                : "pointer-events-none absolute bottom-0 left-0 flex size-8 items-center justify-center bg-background text-sm font-medium text-foreground tabular-nums"
                             }
                           >
-                            [{pieceIndex}]
+                            {pieceIndex + 1}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                )}
-
-                {!showSlices && (
-                  <>
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-black/50 via-black/15 to-transparent"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-3.5 bottom-3.5 z-10 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-1">
-                        {slides.map((slide, dotIndex) => (
-                          <span
-                            key={slide.src}
-                            className={
-                              dotIndex === index
-                                ? "h-1 w-4 rounded-full bg-white transition-all"
-                                : "h-1 w-1 rounded-full bg-white/45 transition-all"
-                            }
-                          />
-                        ))}
-                      </div>
-                      <span className="rounded-full bg-black/35 px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-white/90 backdrop-blur-md">
-                        <span className="sr-only">Image </span>
-                        {index + 1} / {slides.length}
-                      </span>
-                    </div>
-                  </>
                 )}
               </div>
             </CarouselItem>
@@ -291,69 +262,99 @@ export function ProfileCarousel() {
       </CarouselContent>
 
       <div
-        className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2"
-        data-slot="photo-sort-controls"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex flex-col"
       >
-        {session ? (
-          <>
-            <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white/95 backdrop-blur-md">
-              {session.solved ? (
-                <>
-                  <Check
-                    className="size-3 text-emerald-300"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {session.swaps <= session.minSwaps
-                      ? `Optimal · ${session.swaps} swaps`
-                      : `Sorted · ${session.swaps} / min ${session.minSwaps}`}
-                  </span>
-                </>
-              ) : (
-                <span>
-                  Swaps {session.swaps} · min {session.minSwaps}
-                </span>
-              )}
-            </span>
+        {Array.from({ length: SLICE_COUNT }, (_, index) => (
+          <span
+            key={index}
+            className="photo-shutter flex-1 bg-background"
+            style={{ animationDelay: `${index * 90}ms` }}
+          />
+        ))}
+      </div>
 
-            <div className="pointer-events-auto flex items-center gap-1.5">
+      <div className="relative shrink-0 border-b border-border bg-background lg:border-b-0">
+        <div aria-hidden="true" className="flex h-1 bg-border">
+          {slides.map((slide, index) => (
+            <span
+              key={slide.src}
+              className={
+                index === activeIndex
+                  ? "flex-1 bg-primary"
+                  : "flex-1 bg-transparent"
+              }
+            />
+          ))}
+        </div>
+
+        <div
+          className="flex h-14 items-stretch text-[15px] tabular-nums"
+          data-slot="photo-sort-controls"
+        >
+          <CarouselPrevious
+            variant="ghost"
+            className="static h-full w-14 translate-y-0"
+          />
+          <CarouselNext
+            variant="ghost"
+            className="static h-full w-14 translate-y-0"
+          />
+
+          <span className="flex min-w-0 flex-1 items-center px-3 text-muted-foreground">
+            {session === null ? (
+              <span>
+                <span className="sr-only">Image </span>
+                {activeIndex + 1} / {slides.length}
+              </span>
+            ) : session.solved ? (
+              <span className="text-foreground" role="status">
+                Sorted in {session.swaps}
+                {session.swaps <= session.minSwaps
+                  ? ", perfect"
+                  : `, best is ${session.minSwaps}`}
+              </span>
+            ) : (
+              <span>
+                Swaps {session.swaps}, best is {session.minSwaps}
+              </span>
+            )}
+          </span>
+
+          {session === null ? (
+            <button
+              type="button"
+              onClick={handleStartSort}
+              aria-label="Scramble photo slices to sort"
+              className={CONTROL_CLASS}
+            >
+              <Shuffle className="size-4" aria-hidden="true" />
+              Scramble
+            </button>
+          ) : (
+            <>
               {session.solved && (
                 <button
                   type="button"
                   onClick={handleNextScrambled}
-                  className="inline-flex h-7 items-center gap-1 rounded-full bg-primary px-2.5 font-mono text-[11px] font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={CONTROL_CLASS}
                 >
-                  <span>Next</span>
-                  <ArrowRight className="size-3" aria-hidden="true" />
+                  Next
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleExitSort}
                 aria-label="Exit photo sort"
-                className="inline-flex size-7 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 backdrop-blur-md transition-colors hover:bg-black/65 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={CONTROL_CLASS}
               >
-                <X className="size-3.5" aria-hidden="true" />
+                <X className="size-4" aria-hidden="true" />
               </button>
-            </div>
-          </>
-        ) : (
-          <div className="ml-auto pointer-events-auto">
-            <button
-              type="button"
-              onClick={handleStartSort}
-              aria-label="Scramble photo slices to sort"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 font-mono text-[11px] font-medium text-white/90 opacity-85 backdrop-blur-md transition-all hover:bg-black/55 hover:text-white group-hover/carousel:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Shuffle className="size-3" aria-hidden="true" />
-              <span>Sort</span>
-            </button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
-
-      <CarouselPrevious className="left-3 top-1/2 z-20 size-8 -translate-y-1/2 rounded-full border-white/15 bg-black/35 text-white/90 opacity-75 backdrop-blur-md transition-all hover:bg-black/55 hover:text-white group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:border-white/15 dark:bg-black/45 dark:hover:bg-black/65" />
-      <CarouselNext className="right-3 top-1/2 z-20 size-8 -translate-y-1/2 rounded-full border-white/15 bg-black/35 text-white/90 opacity-75 backdrop-blur-md transition-all hover:bg-black/55 hover:text-white group-hover/carousel:opacity-100 focus-visible:opacity-100 dark:border-white/15 dark:bg-black/45 dark:hover:bg-black/65" />
     </Carousel>
   );
 }

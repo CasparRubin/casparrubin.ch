@@ -17,30 +17,6 @@ export const MARRIED_YEAR = 2022;
 export const DAUGHTER_BIRTH = { year: 2022, month: 12, day: 1 } as const;
 export const DOG_BIRTH = { year: 2020, month: 12, day: 1 } as const;
 
-/** What I do, in plain language; tool names are supporting detail only. */
-export const SERVICES = [
-  {
-    id: "automate",
-    title: "Automate routine work",
-    description:
-      "Approvals, forms and handovers that run by themselves instead of by email.",
-    tools: ["Power Automate", "Azure"],
-  },
-  {
-    id: "build",
-    title: "Build apps and websites",
-    description: "Simple tools made to fit the way a team already works.",
-    tools: ["Power Apps", "Next.js"],
-  },
-  {
-    id: "connect",
-    title: "Bring information together",
-    description:
-      "Data and documents in one reliable place, not scattered across files.",
-    tools: ["PostgreSQL", "Dataverse", "SharePoint", "Dynamics 365"],
-  },
-] as const;
-
 const PROFILE_IMAGE = `${SITE_URL}/caspar/casparCamilleRubin_1200x1600px_8.webp`;
 const PERSON_ID = `${SITE_URL}/#person`;
 

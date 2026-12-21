@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
-import { EMAIL, EMPLOYER, JOB_TITLE, SERVICES, SITE_NAME } from "../lib/site";
+import { EMAIL, EMPLOYER, JOB_TITLE, SITE_NAME } from "../lib/site";
 
-export { EMPLOYER, SERVICES, SITE_NAME };
+export { EMPLOYER, SITE_NAME };
 export const EMAIL_ADDRESS = EMAIL;
 
 export const EXTERNAL_LINKS = [

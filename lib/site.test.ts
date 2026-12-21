@@ -9,7 +9,6 @@ import {
   getManifestDescription,
   getOgEmployerLine,
   JOB_TITLE,
-  SERVICES,
 } from "./site";
 
 describe("site copy", () => {
@@ -29,17 +28,9 @@ describe("site copy", () => {
     expect(BRAND_COLOR).toBe("#0f766e");
   });
 
-  test("exposes the public job title and plain-language services", () => {
+  test("exposes the public job title", () => {
     expect(JOB_TITLE).toBe("Software Architect & Process Automation Engineer");
     expect(EMPLOYER).toBe("University of Zürich");
-    expect(SERVICES).toHaveLength(3);
-    for (const { title, description, tools } of SERVICES) {
-      // Tool names stay in the small print so the copy reads without jargon.
-      for (const tool of tools) {
-        expect(`${title} ${description}`).not.toContain(tool);
-        expect(getKeywords()).toContain(tool);
-      }
-    }
   });
 
   test("builds JSON-LD with the employer", () => {

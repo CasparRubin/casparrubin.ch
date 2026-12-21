@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Mail } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 import { EMAIL } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 export function CopyEmailButton() {
   const [emailCopied, setEmailCopied] = useState(false);
@@ -30,29 +29,17 @@ export function CopyEmailButton() {
           ? "Email address copied to clipboard"
           : `Copy ${EMAIL} to clipboard`
       }
-      className={cn(
-        "group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        emailCopied
-          ? "border-primary/40 bg-primary/10 text-primary"
-          : "border-border/80 bg-card text-foreground shadow-2xs hover:border-foreground/25 hover:bg-muted/60"
-      )}
+      className="flex h-16 w-full cursor-pointer items-center justify-between bg-foreground px-6 text-base font-medium text-background transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary-foreground sm:px-10 sm:text-lg"
     >
       {emailCopied ? (
         <>
-          <Check className="size-3.5 shrink-0" aria-hidden="true" />
           <span aria-live="polite">Copied!</span>
+          <Check className="size-5 shrink-0" aria-hidden="true" />
         </>
       ) : (
         <>
-          <Mail
-            className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
-            aria-hidden="true"
-          />
           <span>{EMAIL}</span>
-          <Copy
-            className="size-3 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground"
-            aria-hidden="true"
-          />
+          <Copy className="size-5 shrink-0" aria-hidden="true" />
         </>
       )}
     </button>

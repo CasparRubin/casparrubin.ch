@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import {
-  JetBrains_Mono,
-  Newsreader,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
@@ -25,20 +21,10 @@ export const viewport: Viewport = {
   themeColor: BRAND_COLOR,
 };
 
-const fontSans = Plus_Jakarta_Sans({
+const fontSans = Archivo({
   variable: "--font-sans-family",
   subsets: ["latin"],
-});
-
-const fontDisplay = Newsreader({
-  variable: "--font-display-family",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
-
-const fontMono = JetBrains_Mono({
-  variable: "--font-mono-family",
-  subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 const description = getEmployerDescription();
@@ -100,20 +86,16 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable} antialiased`}
+      className={`${fontSans.variable} antialiased`}
     >
-      <body className="min-h-svh selection:bg-primary/15 selection:text-foreground">
+      <body className="min-h-svh selection:bg-primary selection:text-primary-foreground">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-80 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,color-mix(in_oklab,var(--primary)_7%,transparent),transparent)] dark:bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,color-mix(in_oklab,var(--primary)_11%,transparent),transparent)]"
-          />
           <Navbar />
-          <main className="mx-auto max-w-5xl px-6 sm:px-8">{children}</main>
+          <main>{children}</main>
         </ThemeProvider>
         <Analytics />
       </body>

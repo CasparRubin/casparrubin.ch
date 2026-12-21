@@ -130,15 +130,17 @@ test.describe("interactive UI", () => {
 test.describe("mobile layout", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("shows short name on small screens", async ({ page }) => {
+  test("shows the full name without horizontal overflow", async ({ page }) => {
     await page.goto("/");
 
-    const heading = page.getByRole("heading", { level: 1 });
-    await expect(
-      heading.getByText("Caspar Rubin", { exact: true })
-    ).toBeVisible();
-    await expect(
-      heading.getByText("Caspar Camille Rubin", { exact: true })
-    ).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Caspar Camille Rubin"
+    );
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(0);
   });
 });

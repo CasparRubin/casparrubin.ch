@@ -33,7 +33,7 @@ export function ThemeToggle() {
       size="icon"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       aria-label={ariaLabel}
-      className="size-9 rounded-full border border-transparent text-muted-foreground transition-colors hover:border-border/80 hover:bg-muted/70 hover:text-foreground"
+      className="-mr-2.5 size-9 text-foreground"
     >
       <span className="relative flex size-4 items-center justify-center">
         <Sun

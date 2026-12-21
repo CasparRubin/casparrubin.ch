@@ -11,7 +11,6 @@ import {
   EMAIL_ADDRESS,
   EMPLOYER,
   EXTERNAL_LINKS,
-  SERVICES,
   expectHomeIdentity,
   getProfileCarousel,
 } from "./helpers";
@@ -27,22 +26,15 @@ test.describe("home page", () => {
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
 
-    await expect(page.getByText(/Born in/i)).toContainText("1991");
-    await expect(page.getByText(/Born in/i)).toContainText(/\(\d+\)/);
-    await expect(page.getByText(/Living in/i)).toContainText("Basel");
-    await expect(page.getByText(/Married in/i)).toContainText("2022");
-    await expect(page.getByText(/Working at/i)).toContainText(EMPLOYER);
-    await expect(
-      page.getByRole("heading", { name: "What I do" })
-    ).toBeVisible();
-
-    for (const { title, description, tools } of SERVICES) {
-      const item = page.getByRole("listitem").filter({
-        has: page.getByRole("heading", { name: title }),
+    const fact = (label: string) =>
+      page.locator("dl > div").filter({
+        has: page.getByText(label, { exact: true }),
       });
-      await expect(item).toContainText(description);
-      await expect(item).toContainText(`With ${tools.join(", ")}`);
-    }
+    await expect(fact("Born")).toContainText(/1991 \(\d+\)/);
+    await expect(fact("Lives in")).toContainText(/Basel, \d{2}:\d{2}/);
+    await expect(fact("Family")).toContainText("Married in 2022");
+    await expect(fact("Works at")).toContainText(EMPLOYER);
+    await expect(fact("Builds")).toContainText("Helvety");
 
     const carousel = getProfileCarousel(page);
     await expect(
