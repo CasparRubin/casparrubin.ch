@@ -9,7 +9,7 @@ export const EMPLOYER = "University of Zürich";
 export const EMAIL = "caspar@helvety.com";
 export const BRAND_COLOR = "#0f766e";
 /** ISO date updated when public site content changes. Overridable via env. */
-export const SITE_LAST_MODIFIED = "2026-12-07";
+export const SITE_LAST_MODIFIED = "2026-12-21";
 const LOCATION = "Basel, Switzerland";
 
 export const BIRTH = { year: 1991, month: 6, day: 18 } as const;
@@ -17,46 +17,27 @@ export const MARRIED_YEAR = 2022;
 export const DAUGHTER_BIRTH = { year: 2022, month: 12, day: 1 } as const;
 export const DOG_BIRTH = { year: 2020, month: 12, day: 1 } as const;
 
-export const STACK = [
+/** What I do, in plain language; tool names are supporting detail only. */
+export const SERVICES = [
   {
-    category: "Cloud Platform",
-    service: "Azure",
-    icon: "/stack/azure_64px.png",
+    id: "automate",
+    title: "Automate routine work",
+    description:
+      "Approvals, forms and handovers that run by themselves instead of by email.",
+    tools: ["Power Automate", "Azure"],
   },
   {
-    category: "Database",
-    service: "PostgreSQL",
-    icon: "/stack/postgresql_64px.png",
+    id: "build",
+    title: "Build apps and websites",
+    description: "Simple tools made to fit the way a team already works.",
+    tools: ["Power Apps", "Next.js"],
   },
   {
-    category: "Data Platform",
-    service: "Dataverse",
-    icon: "/stack/dataverse_64px.png",
-  },
-  {
-    category: "Files & Documents",
-    service: "SharePoint",
-    icon: "/stack/sharepoint_64px.png",
-  },
-  {
-    category: "Orchestration",
-    service: "Power Automate",
-    icon: "/stack/powerautomate_64px.png",
-  },
-  {
-    category: "Backend Processing",
-    service: "Power Apps",
-    icon: "/stack/powerapps_64px.png",
-  },
-  {
-    category: "Customer Experience",
-    service: "Next.js",
-    icon: "/stack/nextjs_64px.png",
-  },
-  {
-    category: "CRM & ERP",
-    service: "Dynamics 365",
-    icon: "/stack/dynamics365_64px.png",
+    id: "connect",
+    title: "Bring information together",
+    description:
+      "Data and documents in one reliable place, not scattered across files.",
+    tools: ["PostgreSQL", "Dataverse", "SharePoint", "Dynamics 365"],
   },
 ] as const;
 

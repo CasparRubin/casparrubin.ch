@@ -9,7 +9,7 @@ import {
   getManifestDescription,
   getOgEmployerLine,
   JOB_TITLE,
-  STACK,
+  SERVICES,
 } from "./site";
 
 describe("site copy", () => {
@@ -29,23 +29,17 @@ describe("site copy", () => {
     expect(BRAND_COLOR).toBe("#0f766e");
   });
 
-  test("exposes the public job title and stack", () => {
+  test("exposes the public job title and plain-language services", () => {
     expect(JOB_TITLE).toBe("Software Architect & Process Automation Engineer");
     expect(EMPLOYER).toBe("University of Zürich");
-    expect(STACK.at(-1)).toEqual({
-      category: "CRM & ERP",
-      service: "Dynamics 365",
-      icon: "/stack/dynamics365_64px.png",
-    });
-    expect(STACK.some((entry) => entry.service === "Power Automate")).toBe(
-      true
-    );
-    expect(STACK.find((entry) => entry.category === "Database")).toEqual({
-      category: "Database",
-      service: "PostgreSQL",
-      icon: "/stack/postgresql_64px.png",
-    });
-    expect(STACK.some((entry) => entry.service === "Dataverse")).toBe(true);
+    expect(SERVICES).toHaveLength(3);
+    for (const { title, description, tools } of SERVICES) {
+      // Tool names stay in the small print so the copy reads without jargon.
+      for (const tool of tools) {
+        expect(`${title} ${description}`).not.toContain(tool);
+        expect(getKeywords()).toContain(tool);
+      }
+    }
   });
 
   test("builds JSON-LD with the employer", () => {

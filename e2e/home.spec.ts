@@ -11,7 +11,7 @@ import {
   EMAIL_ADDRESS,
   EMPLOYER,
   EXTERNAL_LINKS,
-  STACK_LINES,
+  SERVICES,
   expectHomeIdentity,
   getProfileCarousel,
 } from "./helpers";
@@ -32,12 +32,16 @@ test.describe("home page", () => {
     await expect(page.getByText(/Living in/i)).toContainText("Basel");
     await expect(page.getByText(/Married in/i)).toContainText("2022");
     await expect(page.getByText(/Working at/i)).toContainText(EMPLOYER);
-    await expect(page.getByText(/My go-to stack/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "What I do" })
+    ).toBeVisible();
 
-    for (const { category, service } of STACK_LINES) {
-      await expect(
-        page.getByText(`${category}: ${service}`, { exact: true })
-      ).toBeVisible();
+    for (const { title, description, tools } of SERVICES) {
+      const item = page.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name: title }),
+      });
+      await expect(item).toContainText(description);
+      await expect(item).toContainText(`With ${tools.join(", ")}`);
     }
 
     const carousel = getProfileCarousel(page);

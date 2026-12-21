@@ -141,18 +141,6 @@
   animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.stack-card-pattern {
-  background-image: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--stack-accent, var(--primary)) 26%, transparent)
-      0.85px,
-    transparent 0.85px
-  );
-  background-size: 10px 10px;
-  mask-image: linear-gradient(to left, black 0%, transparent 68%);
-  -webkit-mask-image: linear-gradient(to left, black 0%, transparent 68%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up {
     animation: none;

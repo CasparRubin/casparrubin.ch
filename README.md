@@ -50,7 +50,7 @@ UI is scaffolded with the **shadcn/ui** CLI and **style `base-lyra`**
 (`components.json`); primitives come from **`@base-ui/react`**. Deployed with
 **Vercel** (`@vercel/analytics`).
 
-The app runs **Next.js 16.4** with **Cache Components** and **Partial
+The app runs **Next.js 16.5** with **Cache Components** and **Partial
 Prefetching** (`cacheComponents` / `partialPrefetching` in `next.config.ts`).
 The root layout sets `ensureStatic = "navigation"` so the site stays fully
 static at build time. The **React Compiler** (Rust Turbopack path) is enabled

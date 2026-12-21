@@ -1,13 +1,15 @@
-import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
+  AppWindow,
   ArrowUpRight,
   Briefcase,
   Cake,
   Code,
+  Database,
   Heart,
-  Layers,
   MapPin,
+  Workflow,
+  type LucideIcon,
 } from "lucide-react";
 
 import { CopyEmailButton } from "@/components/copy-email-button";
@@ -20,18 +22,13 @@ import {
   EMPLOYER,
   JOB_ROLES,
   MARRIED_YEAR,
-  STACK,
+  SERVICES,
 } from "@/lib/site";
 
-const STACK_ACCENTS: Record<string, string> = {
-  Azure: "#0078d4",
-  PostgreSQL: "#336791",
-  Dataverse: "#2f9e44",
-  SharePoint: "#038387",
-  "Power Automate": "#0066ff",
-  "Power Apps": "#8b3d8b",
-  "Next.js": "#64748b",
-  "Dynamics 365": "#4f46e5",
+const SERVICE_ICONS: Record<(typeof SERVICES)[number]["id"], LucideIcon> = {
+  automate: Workflow,
+  build: AppWindow,
+  connect: Database,
 };
 
 export default function Page() {
@@ -166,65 +163,31 @@ export default function Page() {
           </ul>
 
           <div className="mt-7 w-full border-t border-border/70 pt-6">
-            <p className="mb-3.5 flex items-center justify-center gap-2 font-mono text-[11px] font-medium leading-none uppercase tracking-[0.14em] text-muted-foreground lg:justify-start">
-              <Layers
-                className="size-3.5 shrink-0 text-primary/80"
-                aria-hidden="true"
-              />
-              <span>My go-to stack</span>
-            </p>
-            <ul className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
-              {STACK.map(({ category, service, icon }) => {
-                const accent = STACK_ACCENTS[service] ?? "var(--primary)";
+            <h2 className="font-serif text-xl font-medium tracking-tight text-foreground">
+              What I do
+            </h2>
+            <ul className="mt-4 flex flex-col gap-5 text-left">
+              {SERVICES.map(({ id, title, description, tools }) => {
+                const Icon = SERVICE_ICONS[id];
                 return (
-                  <li
-                    key={service}
-                    style={{ "--stack-accent": accent } as CSSProperties}
-                    className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border/70 bg-card/75 px-3 py-2.5 text-left transition-all duration-200 hover:border-[color-mix(in_oklab,var(--stack-accent)_32%,var(--border))] hover:bg-card hover:shadow-xs"
-                  >
+                  <li key={id} className="flex items-start gap-3.5">
                     <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 opacity-65 transition-opacity duration-200 group-hover:opacity-100"
-                      style={{
-                        background:
-                          "radial-gradient(120% 100% at 100% 0%, color-mix(in oklab, var(--stack-accent) 7%, transparent), transparent 65%)",
-                      }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="stack-card-pattern pointer-events-none absolute inset-0 opacity-45 transition-opacity duration-200 group-hover:opacity-75"
-                    />
-                    <span
-                      className="relative flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200"
-                      style={{
-                        borderColor:
-                          "color-mix(in oklab, var(--stack-accent) 18%, var(--border))",
-                        backgroundColor:
-                          "color-mix(in oklab, var(--stack-accent) 7%, var(--muted))",
-                      }}
                     >
-                      <Image
-                        src={icon}
-                        alt=""
-                        width={16}
-                        height={16}
-                        unoptimized
-                        className={
-                          service === "Next.js"
-                            ? "size-4 shrink-0 object-contain dark:invert"
-                            : "size-4 shrink-0 object-contain"
-                        }
-                      />
+                      <Icon className="size-4" />
                     </span>
-                    <span className="relative flex min-w-0 flex-col gap-0.5 leading-tight">
-                      <span className="truncate font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {category}
-                        <span className="sr-only">: </span>
-                      </span>
-                      <span className="truncate text-sm font-medium text-foreground">
-                        {service}
-                      </span>
-                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-medium leading-6 text-foreground">
+                        {title}
+                      </h3>
+                      <p className="text-sm leading-6 text-muted-foreground">
+                        {description}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                        With {tools.join(", ")}
+                      </p>
+                    </div>
                   </li>
                 );
               })}
