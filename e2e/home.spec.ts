@@ -29,17 +29,23 @@ test.describe("home page", () => {
     );
     await expect(page.getByRole("main")).toBeVisible();
 
-    const about = page.getByRole("region", { name: "About me" });
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+      "Home & family",
+      "Work",
+      "Free time",
+    ]);
+
+    const about = page.getByRole("region", { name: "Home & family" });
     await expect(about).toContainText(/Born in 1991 \(\d+\)/);
     await expect(about).toContainText("Married in 2022");
     await expect(about).toContainText(/One daughter \(\d+\)/);
     await expect(about).toContainText(/One dog \(\d+\)/);
     await expect(about).toContainText("Living in Basel");
-    await expect(about).toContainText(`Working at the ${EMPLOYER}`);
 
-    const companies = page
-      .getByRole("region", { name: "Experience" })
-      .locator("ol > li");
+    const work = page.getByRole("region", { name: "Work" });
+    await expect(work).toContainText(`Working at the ${EMPLOYER}`);
+    const companies = work.locator("ol > li");
     await expect(companies).toHaveCount(5);
     await expect(companies.first()).toContainText("before 2015-10");
     await expect(companies.first()).toContainText("Studies");
@@ -57,13 +63,9 @@ test.describe("home page", () => {
     await expect(companies.last()).toContainText(EMPLOYER);
     await expect(companies.last()).toContainText("2026-08 to now");
 
-    // The tags keep the jobs and the private startup apart.
-    await expect(
-      page.getByRole("region", { name: "Experience" })
-    ).toContainText("Employment");
-    const helvety = page.getByRole("region", { name: "Helvety" });
+    const helvety = page.getByRole("region", { name: "Free time" });
+    await expect(helvety).toContainText("Building Helvety");
     await expect(helvety).toContainText("Private startup");
-    await expect(helvety).toContainText("Free time");
     await expect(
       helvety.getByRole("img", { name: "Helvety logo" })
     ).toBeVisible();

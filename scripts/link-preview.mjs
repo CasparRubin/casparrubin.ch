@@ -17,12 +17,15 @@ try {
   await page.addStyleTag({
     content: `
       :root { --cell: 19.2px !important; }
-      header button, [aria-label="About me"] li:nth-child(n + 3), footer, section:not([aria-label="About me"], [aria-label="Photos"]), nextjs-portal {
+      header button, main h2, #private li:nth-child(n + 4), #work, #free-time, footer, nextjs-portal {
         display: none !important;
       }
       *::before, *::after, .ruler { display: none !important; }
       body > div { background: none !important; }
-      header, [data-slot="intro"] > div { max-width: 450px; }
+      header, #private ul { max-width: 450px; }
+      #private, #private > div > div { display: block !important; }
+      #private > div:first-child { display: none !important; }
+      #private ul { padding-left: var(--cell) !important; row-gap: 1.5rem !important; }
       [data-slot="name"] { white-space: nowrap; }
       header p { padding: 0 !important; white-space: nowrap; }
       section[aria-label="Photos"] {

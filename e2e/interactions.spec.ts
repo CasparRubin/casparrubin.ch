@@ -61,19 +61,35 @@ test.describe("interactive UI", () => {
     page,
   }) => {
     const photos = getPhotos(page);
-    await expect(photos).toContainText("1 / 8");
+    await expect(photos).toContainText("1 / 8", { useInnerText: true });
 
     await photos.getByRole("button", { name: "Next photo" }).click();
-    await expect(photos).toContainText("2 / 8");
+    await expect(photos).toContainText("2 / 8", { useInnerText: true });
 
     await photos.getByRole("button", { name: "Previous photo" }).click();
     await photos.getByRole("button", { name: "Previous photo" }).click();
-    await expect(photos).toContainText("8 / 8");
+    await expect(photos).toContainText("8 / 8", { useInnerText: true });
+  });
+
+  test("wide screens show several photos at once", async ({ page }) => {
+    const images = getPhotos(page).getByRole("img");
+    await expect(images).toHaveCount(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(images).toHaveCount(3);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(images).toHaveCount(4);
+    await getPhotos(page)
+      .getByRole("button", { name: "Previous photo" })
+      .click();
+    await expect(images).toHaveCount(4);
+    await expect(getPhotos(page)).toContainText("8 / 8", {
+      useInnerText: true,
+    });
   });
 
   test("work timeline plays in view and replays", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    const work = page.getByRole("region", { name: "Experience" });
+    const work = page.getByRole("region", { name: "Work" });
     const timeline = work.locator("[data-timeline]");
     const getProgress = () =>
       timeline
@@ -116,26 +132,43 @@ test.describe("interactive UI", () => {
     await expect(toHelvety).toHaveCSS("opacity", "0");
   });
 
-  test("wide screens show Helvety next to the timeline", async ({ page }) => {
-    await page.setViewportSize({ width: 1536, height: 1000 });
-    await page.goto("/");
-    const timeline = page.locator("[data-timeline]");
-    const helvety = page.getByRole("region", { name: "Helvety" });
-    const timelineBox = (await timeline.boundingBox())!;
-    const helvetyBox = (await helvety.boundingBox())!;
-    expect(helvetyBox.x).toBeGreaterThanOrEqual(
-      timelineBox.x + timelineBox.width - 1
-    );
-    expect(helvetyBox.y).toBeLessThan(timelineBox.y);
+  test("the three sections are stacked and share their columns", async ({
+    page,
+  }) => {
+    for (const width of [768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 2200 });
+      await page.goto("/");
+      const boxes = await Promise.all(
+        ["#private", "#work", "#free-time"].map(
+          async (id) => (await page.locator(id).boundingBox())!
+        )
+      );
+      const contents = await Promise.all(
+        ["#private", "#work", "#free-time"].map(
+          async (id) =>
+            (await page.locator(`${id} > div`).last().boundingBox())!
+        )
+      );
+      for (const index of [1, 2]) {
+        const previous = boxes[index - 1];
+        expect(boxes[index].y).toBeCloseTo(previous.y + previous.height, 0);
+        expect(boxes[index].width).toBe(boxes[0].width);
+        expect(contents[index].x).toBe(contents[0].x);
+      }
+    }
 
-    // Both are in view, so the signal reaches them without scrolling.
-    await expect(timeline).toHaveAttribute("data-playing");
+    // All are in view, so the signal reaches both ends without scrolling.
+    await expect(page.locator("[data-timeline]")).toHaveAttribute(
+      "data-playing"
+    );
     await expect(page.locator('[data-slot="helvety-logo"]')).toHaveAttribute(
       "data-playing"
     );
   });
 
   test("all columns line up with the letters of the name", async ({ page }) => {
+    // The line at the name moves while it is drawn, so measure without motion.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [768, 1024, 1280, 1440, 1536, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       const offsets = await page.evaluate(() => {
@@ -150,7 +183,7 @@ test.describe("interactive UI", () => {
           theme: find("header button").left,
           photos: find('[aria-label="Photos"]').left,
           timeline: find("[data-timeline]").left,
-          helvety: find('[aria-label="Helvety"]').left,
+          helvety: find('[data-slot="helvety-logo"]').left,
         };
         return Object.entries(lines).map(([line, x]) => {
           const cells = (x - name.left) / cell;
@@ -163,11 +196,11 @@ test.describe("interactive UI", () => {
     }
   });
 
-  test("signal comes by again after a while and redraws only the logo", async ({
+  test("signal comes by again after a while and redraws the logo", async ({
     page,
   }) => {
     await page.clock.install();
-    await page.setViewportSize({ width: 1536, height: 1340 });
+    await page.setViewportSize({ width: 1536, height: 2200 });
     await page.goto("/");
     const countRefreshes = () =>
       page.evaluate(
@@ -184,7 +217,7 @@ test.describe("interactive UI", () => {
     expect(await countRefreshes()).toBe(0);
 
     await page.clock.runFor(1000);
-    await page.clock.runFor(8000);
+    await page.clock.runFor(5000);
     await expect.poll(countRefreshes).toBeGreaterThan(0);
     const clipPath = () =>
       page
@@ -193,8 +226,45 @@ test.describe("interactive UI", () => {
     await expect.poll(clipPath).toBe("inset(0px 0px 0px 100%)");
     expect(await isDrawn()).toBe(true);
     // Filled in and cleaned up at the end.
-    await expect.poll(countRefreshes, { timeout: 10_000 }).toBe(0);
-    expect(await clipPath()).toMatch(/^inset\((0(px|%) ?)+\)$/);
+    // Checks every frame, as the next refresh follows soon.
+    await page.waitForFunction(
+      () =>
+        document.getAnimations().every(({ id }) => id !== "refresh") &&
+        /^inset\((0(px|%) ?)+\)$/.test(
+          getComputedStyle(document.querySelector(".logo-fill")!).clipPath
+        ),
+      undefined,
+      { timeout: 10_000 }
+    );
+  });
+
+  test("photos change with the signal until the buttons are used", async ({
+    page,
+  }) => {
+    // The timeline is out of view, so the signal still waits at the photos.
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto("/");
+    const photos = getPhotos(page);
+    const captions = (numbers: number[]) =>
+      expect(photos.locator("p:visible")).toHaveText(
+        numbers.map((number) => new RegExp(`Photo ${number} / 8`)),
+        { timeout: 20_000 }
+      );
+    await captions([1, 2, 3]);
+    await captions([4, 5, 6]);
+    await expect(photos.locator(".photo-wipe[data-loaded]")).toHaveCount(3);
+    await expect(photos.getByRole("img")).toHaveCount(3);
+    await expect(page.locator("[data-timeline]")).not.toHaveAttribute(
+      "data-playing"
+    );
+
+    await photos.getByRole("button", { name: "Next photo" }).click();
+    await captions([5, 6, 7]);
+    await photos.evaluate((section) => {
+      (document.activeElement as HTMLElement).blur();
+      section.dispatchEvent(new Event("refresh-photos"));
+    });
+    await captions([5, 6, 7]);
   });
 
   test("lines draw once they scroll into view", async ({ page }) => {

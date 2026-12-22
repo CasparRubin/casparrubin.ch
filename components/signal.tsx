@@ -8,6 +8,7 @@ import {
   fillLogo,
   refreshFacts,
   refreshName,
+  refreshPhotos,
 } from "@/lib/refresh";
 
 type Point = readonly [x: number, y: number];
@@ -28,8 +29,11 @@ interface Route {
 
 /** Length of the signal while it waits for its target to come into view. */
 const WAITING_LENGTH = 90;
-/** Time between the end of the drawing and the refresh, and between refreshes. */
-const REFRESH_PAUSE = 8000;
+/** Time from the start of one refresh to the next, and the least rest between. */
+const REFRESH_INTERVAL = 5000;
+const REFRESH_REST = 300;
+/** Leaves time for the name before and the logo after it. */
+const REFRESH_MOVE = 2100;
 const EASE_IN_OUT = "cubic-bezier(0.45, 0, 0.5, 1)";
 // These two meet at the same speed, for routes that go on after the fork.
 const EASE_IN = "cubic-bezier(0.5, 0, 0.8, 0.7)";
@@ -45,14 +49,11 @@ function getLength(points: Point[]) {
     );
 }
 
-const WIDE = "(min-width: 90rem)";
-
 /**
- * Both routes follow the ruled lines. The chart is reached along the header,
- * down the photo (or the screen edge on phones) and along the top of the
- * section. On wide screens Helvety is next to it, and the routes split below
- * the name. Otherwise they split at the end of the photo, and the one to
- * Helvety goes down the right edge. It ends as a frame around the logo.
+ * Both routes follow the ruled lines and share the way along the header and
+ * down the photo (or the screen edge on phones). They split at the top of the
+ * work section: one goes along it to the chart, the other one down the right
+ * edge to Helvety, where it ends as a frame around the logo.
  */
 function getRoute(svg: SVGSVGElement, sheet: HTMLElement, target: Target) {
   const origin = svg.getBoundingClientRect();
@@ -69,20 +70,16 @@ function getRoute(svg: SVGSVGElement, sheet: HTMLElement, target: Target) {
   const toEdge = (x: number) => (isPhone ? x - 1 : x);
   const right = toEdge(origin.right);
   const nameX = name.right;
-  const headerY = find('[data-slot="intro"]').top;
+  const headerY = find("#private").top;
   const forkX = isPhone ? right : find('[aria-label="Photos"]').left;
-  const forkY = find('[aria-label="Experience"]').top;
+  const forkY = find("#work").top;
 
-  const isWide = window.matchMedia(WIDE).matches;
-  const start: Point[] = [
+  const trunk: Point[] = [
     [nameX, name.top],
     [nameX, headerY],
-  ];
-  const toPhotoEnd: Point[] = [
     [forkX, headerY],
     [forkX, forkY],
   ];
-  const trunk = isWide ? start : [...start, ...toPhotoEnd];
   let branch: Point[];
   let endLength: number;
   let waitAt = trunk;
@@ -95,22 +92,18 @@ function getRoute(svg: SVGSVGElement, sheet: HTMLElement, target: Target) {
     const first = lines[0];
     const last = lines[isLarge ? lines.length - 1 : 0];
     branch = [
-      ...(isWide ? toPhotoEnd : []),
       [first.left, forkY],
       [first.left, last.bottom],
     ];
     endLength = last.bottom - first.top;
-    waitAt = [...start, ...toPhotoEnd];
   } else {
     const logo = find('[data-slot="helvety-logo"]');
     const logoRight = toEdge(logo.right);
     const logoBottom = logo.bottom - 1;
-    const way: Point[] = isWide
-      ? []
-      : [
-          [right, forkY],
-          [right, logo.top],
-        ];
+    const way: Point[] = [
+      [right, forkY],
+      [right, logo.top],
+    ];
     // Once around the logo, clockwise from the corner where it arrives.
     const corners: Point[] = [
       [logoRight, logo.top],
@@ -118,10 +111,9 @@ function getRoute(svg: SVGSVGElement, sheet: HTMLElement, target: Target) {
       [logo.left, logoBottom],
       [logo.left, logo.top],
     ];
-    if (isWide) corners.unshift(corners.pop()!);
     branch = [...way, ...corners, corners[0]];
     endLength = 2 * (logoRight - logo.left + logo.height - 1);
-    waitAt = [...trunk, ...(isWide ? [corners[0]] : way)];
+    waitAt = [...trunk, ...way];
   }
 
   const points = [...trunk, ...branch].map(snap);
@@ -214,7 +206,8 @@ export function Signal() {
     };
     window.addEventListener("resize", settle);
 
-    const move = async (target: Target, via: Stop[]) => {
+    let forkTimer: number | undefined;
+    const move = async (target: Target, via: Stop[], onFork?: () => void) => {
       const { path, stops } = getRoute(svg, sheet, target);
       const lits = via.map((stop) => stops[stop]);
       // Depends on the distance only, so both signals share the way to the fork.
@@ -226,16 +219,23 @@ export function Signal() {
         );
         times.push(times[index] + time);
       });
-      const duration = times[times.length - 1];
+      const total = times[times.length - 1];
+      const duration = onFork ? Math.min(total, REFRESH_MOVE) : total;
       const easings = via.length > 2 ? [EASE_IN, EASE_OUT] : [EASE_IN_OUT];
 
       paths[target].setAttribute("d", path);
       paths[target].style.transition = "";
       paths[target].style.opacity = "1";
+      if (onFork) {
+        forkTimer = window.setTimeout(
+          onFork,
+          (times[via.indexOf("fork")] / total) * duration
+        );
+      }
       await paths[target].animate(
         lits.map((lit, index) => ({
           ...toDash(lit),
-          offset: times[index] / duration,
+          offset: times[index] / total,
           easing: easings[index] ?? "linear",
         })),
         { duration, fill: "forwards" }
@@ -276,20 +276,34 @@ export function Signal() {
         );
 
     const refresh = async () => {
-      const targets = new Set(arrived);
+      const targets = [...arrived];
+      // Nothing to do for a signal that is on its first way to the end.
+      if (targets.length === 0 && !waiting.has("chart")) return;
       await refreshName(sheet);
       if (stopped) return;
+      // The signal just ran down the edge of the photos.
+      const onFork = () => refreshPhotos(sheet);
+      if (targets.length === 0) {
+        // Still at the top of the page, so it goes back to where it waits.
+        if (!waiting.has("chart")) return;
+        await Promise.all([
+          refreshFacts(sheet),
+          move("chart", ["name", "fork"], onFork),
+        ]);
+        return;
+      }
       await Promise.all([
         refreshFacts(sheet),
-        ...[...targets].map(async (target) => {
+        ...targets.map(async (target, index) => {
+          const onlyOnce = index === 0 ? onFork : () => {};
           if (target === "chart") {
             // Ends as the line of today, which goes on pulsing.
-            await move(target, ["name", "fork", "end"]);
+            await move(target, ["name", "fork", "end"], onlyOnce);
             arrive(target, timeline);
           } else {
             await Promise.all([
               clearLogo(helvety),
-              move(target, ["name", "fork", "end"]),
+              move(target, ["name", "fork", "end"], onlyOnce),
             ]);
             arrive(target, helvety);
             await fillLogo(helvety);
@@ -299,13 +313,16 @@ export function Signal() {
     };
 
     const repeat = async () => {
+      let start = performance.now();
       while (!stopped) {
-        // Lets the timeline finish first, also when it is replayed.
-        do await pause(500);
-        while (isDrawing());
-        await pause(REFRESH_PAUSE);
+        const rest = start + REFRESH_INTERVAL - performance.now();
+        await pause(Math.max(REFRESH_REST, rest));
         if (stopped) return;
-        if (document.hidden || isDrawing()) continue;
+        const wasDrawing = isDrawing();
+        // Lets the timeline finish first, also when it is replayed.
+        while (isDrawing()) await pause(REFRESH_REST);
+        start = performance.now();
+        if (wasDrawing || document.hidden) continue;
         await refresh().catch(() => {});
         // Whatever happened, the logo should not stay empty.
         cancelRefresh(sheet);
@@ -324,7 +341,6 @@ export function Signal() {
       if (stopped) return;
 
       const fromName = isNameVisible();
-      const isWide = window.matchMedia(WIDE).matches;
       const isStarted = views.chart.inView || views.helvety.inView;
 
       let onFork = () => {};
@@ -333,20 +349,14 @@ export function Signal() {
       });
 
       const toChart = async () => {
-        const isReady = isWide ? views.chart.inView : isStarted;
-        if (fromName && isReady) {
+        if (fromName && isStarted) {
           await move("chart", ["name", "fork", "end"]);
         } else {
-          // Without the wide layout, the fork is also where it waits.
-          if (fromName) {
-            await move(
-              "chart",
-              isWide ? ["name", "fork", "wait"] : ["name", "fork"]
-            );
-          }
+          // The fork is also where it waits.
+          if (fromName) await move("chart", ["name", "fork"]);
           onFork();
           if (stopped) return;
-          await wait("chart", "wait", isWide ? views.chart.seen : started);
+          await wait("chart", "wait", started);
           if (stopped) return;
           await move("chart", ["wait", "end"]);
         }
@@ -356,7 +366,7 @@ export function Signal() {
       const toHelvety = async () => {
         let from: Stop[] = fromName ? ["name", "fork"] : ["fork"];
         // Stays one signal until the split can be seen.
-        if (!isWide && !isStarted) {
+        if (!isStarted) {
           await started;
           // Leaves together with the other one, which may still be on its way.
           await reachedFork;
@@ -375,8 +385,8 @@ export function Signal() {
         arrive("helvety", helvety);
       };
       const both = [toChart(), toHelvety()];
-      // Goes on with one of them if the other one has not been in view yet.
-      Promise.race(both).then(repeat, () => {});
+      // Does not need both of them, or any while the signal waits at the fork.
+      Promise.race([...both, reachedFork]).then(repeat, () => {});
       await Promise.all(both);
     };
     // Animations that get canceled reject, both ends should still show then.
@@ -388,6 +398,7 @@ export function Signal() {
     return () => {
       stopped = true;
       window.clearTimeout(timer);
+      window.clearTimeout(forkTimer);
       cancelRefresh(sheet);
       window.removeEventListener("resize", settle);
       views.chart.stop();

@@ -1,7 +1,7 @@
 /**
  * The refresh follows the first drawing after a while: the signal takes the
- * same way again, to today in the timeline and to the logo of Helvety. Only the
- * logo is drawn again, everything else stays as it is.
+ * same way again, to today in the timeline and to the logo of Helvety. The logo
+ * is drawn again and the photos change, everything else stays as it is.
  */
 
 /** Marks the animations, so that they can be found and removed. */
@@ -56,6 +56,15 @@ export function refreshFacts(sheet: Element) {
       })
     )
   );
+}
+
+/** Tells the photos that the signal went by, see components/photos.tsx. */
+export const PHOTOS_EVENT = "refresh-photos";
+
+export function refreshPhotos(sheet: Element) {
+  sheet
+    .querySelector('[aria-label="Photos"]')!
+    .dispatchEvent(new Event(PHOTOS_EVENT));
 }
 
 const HIDDEN_LEFT = "inset(0 0 0 100%)";

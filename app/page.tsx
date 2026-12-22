@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 
 import { CopyEmailButton } from "@/components/copy-email-button";
 import { DrawOnScroll } from "@/components/draw-on-scroll";
+import { Fact } from "@/components/fact";
 import { Helvety } from "@/components/helvety";
 import { LiveAge } from "@/components/live-age";
 import { NameDrawing } from "@/components/name-drawing";
 import { Photos } from "@/components/photos";
 import { Signal } from "@/components/signal";
-import { Tag } from "@/components/tag";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WorkTimeline } from "@/components/work-timeline";
 import {
@@ -28,66 +28,33 @@ const COMMIT = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
 const LINK_CLASS =
   "underline decoration-muted/50 underline-offset-4 hover:decoration-foreground";
 
+/** One of the three parts of the page, all with the same column for the title. */
 function Section({
+  id,
   title,
-  tag,
-  className,
+  fill,
   children,
 }: {
+  id: string;
   title: string;
-  tag?: string;
-  className: string;
+  /** Pattern below the title. */
+  fill: "fill-bricks" | "fill-hatch" | "fill-dots";
   children: ReactNode;
 }) {
   return (
     <section
-      aria-label={title}
+      id={id}
+      aria-labelledby={`${id}-title`}
       data-draw
-      className={`rule-t grid md:grid-cols-[calc(5*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(4*var(--cell))_minmax(0,1fr)] wide:grid-cols-[calc(3*var(--cell))_minmax(0,1fr)] ${className}`}
+      className="rule-t pen-double grid [--over-end:100vw] [--over-start:100vw] md:grid-cols-[calc(5*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(4*var(--cell))_minmax(0,1fr)] wide:grid-cols-[calc(3*var(--cell))_minmax(0,1fr)]"
     >
-      <div className="px-(--cell) md:pr-0 pt-4 text-muted md:rule-r md:hatch-below [--over-end:0.75rem] md:py-4 flex items-center justify-between md:block">
-        <h2>{title}</h2>
-        {tag && (
-          <p className="md:mt-2">
-            <Tag>{tag}</Tag>
-          </p>
-        )}
+      <div className={`px-(--cell) pt-5 md:rule-r md:pr-0 md:pb-5 ${fill}`}>
+        <h2 id={`${id}-title`} className="text-base leading-6 font-medium">
+          {title}
+        </h2>
       </div>
-      {children}
+      <div className="min-w-0">{children}</div>
     </section>
-  );
-}
-
-/** Reads as one sentence, with the part that matters in large below the rest. */
-function Fact({
-  lead,
-  note,
-  isMain = false,
-  className = "",
-  children,
-}: {
-  lead: string;
-  note?: ReactNode;
-  isMain?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <li className={className}>
-      <span className="block text-muted min-[120rem]:text-base">{lead} </span>
-      <span
-        data-slot="fact"
-        className={`block leading-8 ${isMain ? "text-xl font-medium wide:text-2xl min-[120rem]:text-[1.75rem] min-[120rem]:leading-10" : "text-lg wide:text-xl min-[120rem]:text-[1.375rem]"}`}
-      >
-        {children}
-      </span>
-      {note && (
-        <span className="block text-pretty text-muted min-[120rem]:text-base">
-          {" "}
-          {note}
-        </span>
-      )}
-    </li>
   );
 }
 
@@ -113,84 +80,73 @@ export default function Page() {
             <ThemeToggle />
           </header>
 
-          <main className="wide:grid wide:grid-cols-[minmax(0,1fr)_calc(7*var(--cell))]">
-            <div className="wide:grid wide:grid-cols-1 wide:grid-rows-[auto_auto_1fr]">
-              <div
-                data-slot="intro"
-                className="rule-t pen-double grid [--over-end:100vw] [--over-start:100vw] md:grid-cols-[minmax(0,1fr)_calc(9*var(--cell))] lg:grid-cols-[minmax(0,1fr)_calc(7*var(--cell))] wide:grid-cols-[minmax(0,1fr)_calc(6*var(--cell))]"
-              >
-                <section aria-label="About me">
-                  <ul className="grid h-full grid-cols-[calc(7*var(--cell))_minmax(0,1fr)] content-evenly gap-y-6 py-7 pl-(--cell) lg:grid-cols-[repeat(4,calc(3.5*var(--cell)))]">
-                    <Fact lead="Working at the" isMain className="col-span-2">
-                      {EMPLOYER}
-                    </Fact>
-                    <Fact lead="Living in" isMain className="col-span-2">
+          <main>
+            <Section id="private" title="Home & family" fill="fill-bricks">
+              <div className="grid h-full md:grid-cols-[minmax(0,1fr)_calc(9*var(--cell))] lg:grid-cols-[minmax(0,1fr)_calc(7*var(--cell))] wide:grid-cols-[minmax(0,1fr)_calc(18*var(--cell))] min-[120rem]:grid-cols-[minmax(0,1fr)_calc(24*var(--cell))]">
+                <ul className="grid grid-cols-[calc(7*var(--cell))_minmax(0,1fr)] content-between gap-y-6 px-(--pad) py-5 max-md:pb-7 md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-(--cell) lg:grid-cols-[calc(5*var(--cell))_minmax(0,1fr)] lg:gap-x-0 wide:grid-cols-[auto_minmax(0,1fr)] wide:gap-x-(--pad) min-[120rem]:gap-x-(--cell)">
+                  <li className="col-span-full">
+                    <Fact lead="Living in" isMain>
                       {HOME_CITY}
                     </Fact>
-                    <Fact
-                      lead="Building"
-                      isMain
-                      className="col-span-full pr-(--pad)"
-                      note={
-                        <>
-                          in my free time, open source and{" "}
-                          <span className="whitespace-nowrap">local-first</span>{" "}
-                          software
-                        </>
-                      }
-                    >
-                      Helvety
-                    </Fact>
+                  </li>
+                  <li>
                     <Fact lead="Born in">
                       {BIRTH.year}
                       <LiveAge {...BIRTH} />
                     </Fact>
+                  </li>
+                  <li>
                     <Fact lead="Married in">{MARRIED_YEAR}</Fact>
+                  </li>
+                  <li>
                     <Fact lead="One">
                       daughter
                       <LiveAge {...DAUGHTER_BIRTH} />
                     </Fact>
+                  </li>
+                  <li>
                     <Fact lead="One">
                       dog
                       <LiveAge {...DOG_BIRTH} />
                     </Fact>
-                  </ul>
-                </section>
+                  </li>
+                </ul>
                 <Photos className="max-md:rule-t md:rule-l md:[--over-start:0.75rem]" />
               </div>
+            </Section>
 
-              <Section
-                title="Experience"
-                tag="Employment"
-                className="pen-double [--over-end:100vw] [--over-start:100vw] wide:[--over-end:0.75rem]"
-              >
-                <WorkTimeline />
-              </Section>
+            <Section id="work" title="Work" fill="fill-hatch">
+              <p className="px-(--pad) py-5">
+                <Fact lead="Working at the" isMain>
+                  {EMPLOYER}
+                </Fact>
+              </p>
+              <WorkTimeline />
+            </Section>
 
-              <Section title="Contact" className="[--over-start:1.5rem]">
-                <div className="grid content-start items-start justify-items-start px-(--pad) py-3 lg:grid-cols-[calc(8*var(--cell)-var(--pad))_auto]">
-                  <CopyEmailButton />
-                  <a
-                    href={`https://www.${LINKEDIN}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`py-1 ${LINK_CLASS}`}
-                  >
-                    {LINKEDIN}
-                  </a>
-                </div>
-              </Section>
-            </div>
-            <Helvety />
+            <Section id="free-time" title="Free time" fill="fill-dots">
+              <Helvety />
+            </Section>
           </main>
 
           <footer
             data-draw
-            className="rule-t flex flex-wrap gap-x-8 gap-y-1 [--over-end:0.75rem] [--over-start:0.75rem] px-(--cell) py-4 text-xs leading-6 text-muted"
+            className="rule-t pen-double flex flex-wrap items-center gap-x-8 gap-y-1 px-(--cell) py-4 text-xs leading-6 text-muted [--over-end:100vw] [--over-start:100vw]"
           >
+            <address className="flex flex-wrap gap-x-8 text-sm text-foreground not-italic max-lg:w-full lg:mr-auto">
+              <CopyEmailButton />
+              <a
+                href={`https://www.${LINKEDIN}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`py-1 ${LINK_CLASS}`}
+              >
+                {LINKEDIN}
+              </a>
+            </address>
             <span>Updated {SITE_LAST_MODIFIED}</span>
             {COMMIT && <span>Commit {COMMIT}</span>}
-            <a href="/llms.txt" className={`md:ml-auto ${LINK_CLASS}`}>
+            <a href="/llms.txt" className={LINK_CLASS}>
               llms.txt
             </a>
             <a href="/sitemap.xml" className={LINK_CLASS}>

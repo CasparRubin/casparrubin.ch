@@ -51,18 +51,22 @@ const LINKS = [
 const HOVER_CLASS =
   "-outline-offset-2 hover:bg-foreground hover:text-background";
 
-const LOGO_SIZE = "aspect-square w-36 md:w-full wide:w-[calc(4*var(--cell))]";
+const LOGO_SIZE = "aspect-square w-36 md:w-full";
+
+/** The logo and the first solution share a column. */
+const COLUMNS =
+  "md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(7*var(--cell))_minmax(0,1fr)] wide:grid-cols-[calc(6*var(--cell))_minmax(0,1fr)]";
+const SOLUTION_COLUMNS =
+  "sm:grid-cols-2 md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(7*var(--cell))_1fr_1fr] wide:grid-cols-[calc(6*var(--cell))_1fr_1fr]";
 
 export function Helvety() {
   return (
-    <section
-      aria-label="Helvety"
-      data-draw
-      className="max-wide:rule-t wide:rule-l pen-double wide:[--second:transparent]  [--over-end:100vw] [--over-start:100vw] wide:flex wide:flex-col wide:[--over-end:0.75rem] wide:[--over-start:0.75rem]"
-    >
-      <div className="grid md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] wide:grid-cols-1">
+    <>
+      <div
+        className={`max-md:mt-5 max-md:rule-t grid lg:grid-rows-[1fr_auto] ${COLUMNS}`}
+      >
         {/* A line drawing until the signal arrives, see components/signal.tsx. */}
-        <div data-slot="helvety-logo" className="relative">
+        <div data-slot="helvety-logo" className="relative lg:row-span-2">
           <svg
             viewBox="0 0 500 500"
             aria-hidden="true"
@@ -83,42 +87,47 @@ export function Helvety() {
             />
           </div>
         </div>
-        <div className="md:max-wide:rule-l flex flex-col justify-between [--over-end:1.5rem] [--over-start:0.75rem]">
-          <div className="px-(--pad) py-5">
-            <h2 className="text-3xl leading-tight font-medium tracking-tight md:text-5xl">
+        <div className="md:rule-l px-(--pad) py-5">
+          <h3>
+            <span className="block text-sm leading-6 text-muted min-[120rem]:text-base">
+              Building{" "}
+            </span>
+            <span
+              data-slot="fact"
+              className="block text-3xl leading-tight font-medium tracking-tight md:text-5xl"
+            >
               Helvety
-            </h2>
-            <p className="mt-3 flex flex-wrap gap-2">
-              <Tag>Private startup</Tag>
-              <Tag>Free time</Tag>
-            </p>
-            <p className="mt-4 max-w-xl text-base leading-7 text-pretty lg:text-lg lg:leading-8 wide:text-base wide:leading-7">
-              Open-source software, engineered in Switzerland. Private, simple
-              and clean: no accounts, no uploads, no analytics.
-            </p>
-          </div>
-          <div className="rule-t grid [--over-start:1.5rem] lg:grid-cols-2 wide:grid-cols-1">
-            {LINKS.map(({ label, href }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`max-lg:not-first:rule-t lg:max-wide:not-first:rule-l wide:not-first:rule-t flex items-center justify-between px-(--pad) py-4 [--over-start:0.75rem] ${HOVER_CLASS}`}
-              >
-                {label}
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
+            </span>
+          </h3>
+          <p className="mt-3">
+            <Tag>Private startup</Tag>
+          </p>
+          <p className="mt-4 max-w-xl text-base leading-7 text-pretty lg:text-lg lg:leading-8">
+            Open-source, local-first software, engineered in Switzerland.
+            Private, simple and clean: no accounts, no uploads, no analytics.
+          </p>
+        </div>
+        <div className="rule-t lg:rule-l grid md:col-span-2 md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:col-span-1 lg:col-start-2 lg:grid-cols-2">
+          {LINKS.map(({ label, href }) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`max-md:not-first:rule-t md:not-first:rule-l flex items-center justify-between px-(--pad) py-4 [--over-start:0.75rem] ${HOVER_CLASS}`}
+            >
+              {label}
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </a>
+          ))}
         </div>
       </div>
 
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-[calc(8*var(--cell))_1fr_1fr] wide:flex-1 wide:grid-cols-1">
+      <ul className={`grid ${SOLUTION_COLUMNS}`}>
         {SOLUTIONS.map(({ name, text, slug }) => (
           <li
             key={slug}
-            className="rule-t sm:max-wide:rule-l pen-fine flex [--over-end:0.75rem]"
+            className="rule-t sm:rule-l pen-fine flex [--over-end:0.75rem]"
           >
             <a
               href={`${SOLUTIONS_URL}/${slug}`}
@@ -127,13 +136,13 @@ export function Helvety() {
               className={`group flex-1 px-(--pad) py-4 ${HOVER_CLASS}`}
             >
               <span className="block font-medium">{name}</span>
-              <span className="block text-xs leading-5 text-muted wide:max-2xl:text-[0.6875rem] group-hover:text-background">
+              <span className="block text-xs leading-5 text-muted group-hover:text-background">
                 {text}
               </span>
             </a>
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }

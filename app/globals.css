@@ -3,7 +3,6 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* From here on there is room for Helvety next to the timeline. */
   --breakpoint-wide: 90rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,7 +48,6 @@
   }
   @media (width >= 90rem) {
     --cell: 3rem;
-    --year: calc(var(--cell) / 2);
   }
   @media (width >= 96rem) {
     --cell: 3.375rem;
@@ -246,6 +244,24 @@
   animation-play-state: var(--play, running);
 }
 
+/* A new photo covers the last one, with the line at its edge. */
+@utility photo-wipe {
+  /* Lazy images only load while they are not clipped, so this comes first. */
+  &:not([data-loaded]) {
+    opacity: 0;
+  }
+  &[data-loaded] {
+    animation: draw-right 1.1s var(--stroke) var(--delay, 0ms) both;
+  }
+  &[data-loaded]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-right: 2px solid var(--accent);
+    animation: photo-line 1.1s var(--stroke) var(--delay, 0ms) both;
+  }
+}
+
 /* Period, company, chart and length. The chart starts on the grid. */
 @utility chart-columns {
   --chart: calc(var(--years) * var(--year));
@@ -344,15 +360,49 @@
   );
 }
 
-/* Wider hatching that fades in below the text at the top of a cell. */
-@utility hatch-below {
-  background-image:
-    linear-gradient(to bottom, var(--background) 4rem, transparent 24rem),
-    repeating-linear-gradient(
-      -45deg,
-      color-mix(in oklab, var(--foreground) 14%, transparent) 0 1px,
-      transparent 1px 9px
-    );
+/*
+ * Every section has its own pattern, which fades in below the title: bricks for
+ * home, wide hatching for work and the dots of a sketchbook for free time.
+ */
+@utility fill-bricks {
+  @media (width >= 48rem) {
+    --brick: color-mix(in oklab, var(--foreground) 14%, transparent);
+    --joint: conic-gradient(at 1px 10px, transparent 75%, var(--brick) 0);
+    background:
+      linear-gradient(to bottom, var(--background) 4rem, transparent 24rem),
+      repeating-linear-gradient(
+        to bottom,
+        var(--brick) 0 1px,
+        transparent 1px 10px
+      ),
+      var(--joint) 0 0 / 28px 20px,
+      var(--joint) 14px 10px / 28px 20px;
+  }
+}
+
+@utility fill-hatch {
+  @media (width >= 48rem) {
+    background-image:
+      linear-gradient(to bottom, var(--background) 4rem, transparent 24rem),
+      repeating-linear-gradient(
+        -45deg,
+        color-mix(in oklab, var(--foreground) 14%, transparent) 0 1px,
+        transparent 1px 9px
+      );
+  }
+}
+
+@utility fill-dots {
+  @media (width >= 48rem) {
+    background:
+      linear-gradient(to bottom, var(--background) 4rem, transparent 24rem),
+      radial-gradient(
+          circle,
+          color-mix(in oklab, var(--foreground) 32%, transparent) 1px,
+          transparent 1.5px
+        )
+        0 0 / 10px 10px;
+  }
 }
 
 /* A ruler along the top edge of the sheet, with a long tick for every cell. */
@@ -430,6 +480,19 @@
   }
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes photo-line {
+  from {
+    transform: translateX(-100%);
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
     transform: none;
   }
 }
