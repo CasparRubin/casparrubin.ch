@@ -1,10 +1,6 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
 
-import { SketchCorners, SketchFrame } from "@/components/sketch";
+import { SketchFrame } from "@/components/sketch";
 import photo1 from "@/public/caspar/casparCamilleRubin_1200x1600px_1.webp";
 import photo2 from "@/public/caspar/casparCamilleRubin_1200x1600px_2.webp";
 import photo3 from "@/public/caspar/casparCamilleRubin_1200x1600px_3.webp";
@@ -94,50 +90,16 @@ const PHOTOS = [
 ] as const;
 
 export function Photos({ className }: { className: string }) {
-  const [active, setActive] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (active === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setActive(null);
-      } else if (event.key === "ArrowRight") {
-        setActive((current) =>
-          current === null ? null : (current + 1) % PHOTOS.length
-        );
-      } else if (event.key === "ArrowLeft") {
-        setActive((current) =>
-          current === null
-            ? null
-            : (current - 1 + PHOTOS.length) % PHOTOS.length
-        );
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active]);
-
-  const step = (delta: number) => {
-    setActive((current) =>
-      current === null
-        ? null
-        : (current + delta + PHOTOS.length) % PHOTOS.length
-    );
-  };
-
   return (
     <section
       aria-label="Photos"
       className={`grid grid-cols-2 gap-3 p-4 lg:grid-cols-7 lg:gap-3.5 lg:p-5 ${className}`}
     >
       {PHOTOS.map(({ image, alt, tilt }, index) => (
-        <button
+        <div
           key={alt}
-          type="button"
           data-slot="photo"
-          onClick={() => setActive(index)}
-          aria-label={`Open photo: ${alt}`}
-          className={`relative block aspect-3/4 w-full cursor-zoom-in bg-foreground/[0.03] text-left transition-transform duration-200 hover:z-1 hover:scale-[1.04] hover:rotate-0 ${tilt}`}
+          className={`relative aspect-3/4 w-full bg-foreground/[0.03] transition-transform duration-200 hover:z-1 hover:rotate-0 ${tilt}`}
         >
           <SketchFrame className="text-line/85" />
           <div className="relative size-full overflow-hidden">
@@ -150,69 +112,8 @@ export function Photos({ className }: { className: string }) {
               className="size-full object-cover"
             />
           </div>
-        </button>
-      ))}
-
-      {active !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Photo preview"
-          onClick={() => setActive(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 p-6 backdrop-blur-[2px]"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-[22rem] bg-background p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] sm:max-w-[25rem]"
-          >
-            <SketchFrame className="text-line" />
-            <SketchCorners className="text-line" />
-
-            <div className="relative aspect-3/4 w-full overflow-hidden bg-foreground/[0.03]">
-              <Image
-                src={PHOTOS[active].image}
-                alt={PHOTOS[active].alt}
-                sizes="25rem"
-                quality={90}
-                priority
-                className="size-full object-cover"
-              />
-            </div>
-
-            <div className="mt-2.5 flex items-center justify-between text-muted">
-              <span className="font-sketch text-base leading-none text-foreground/85 tabular-nums">
-                {active + 1} / {PHOTOS.length}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  aria-label="Previous photo"
-                  className="flex size-8 items-center justify-center transition-colors hover:bg-foreground hover:text-background"
-                >
-                  <ArrowLeft className="size-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  aria-label="Next photo"
-                  className="flex size-8 items-center justify-center transition-colors hover:bg-foreground hover:text-background"
-                >
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActive(null)}
-                  aria-label="Close photo"
-                  className="ml-1 flex size-8 items-center justify-center transition-colors hover:bg-foreground hover:text-background"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      )}
+      ))}
     </section>
   );
 }
