@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EMAIL_ADDRESS, getProfileCarousel } from "./helpers";
+import { EMAIL_ADDRESS, EMPLOYER, getPhotoStage } from "./helpers";
 
 test.describe("interactive UI", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -57,90 +57,141 @@ test.describe("interactive UI", () => {
       .toBe(EMAIL_ADDRESS);
   });
 
-  test("profile carousel can advance with next control", async ({ page }) => {
-    const carousel = getProfileCarousel(page);
-    const track = carousel.locator('[data-slot="carousel-content"] > div');
-    const initialTransform = await track.evaluate(
-      (element) => getComputedStyle(element).transform
-    );
+  test("photos advance with the next control and wrap around", async ({
+    page,
+  }) => {
+    const stage = getPhotoStage(page);
+    await expect(stage).toContainText("1 / 8");
 
-    await carousel.getByRole("button", { name: "Next slide" }).click();
+    await stage.getByRole("button", { name: "Next photo" }).click();
+    await expect(stage).toContainText("2 / 8");
 
-    await expect
-      .poll(async () =>
-        track.evaluate((element) => getComputedStyle(element).transform)
-      )
-      .not.toBe(initialTransform);
+    await stage.getByRole("button", { name: "Previous photo" }).click();
+    await stage.getByRole("button", { name: "Previous photo" }).click();
+    await expect(stage).toContainText("8 / 8");
   });
 
-  test("profile carousel respects reduced motion", async ({ page }) => {
+  test("photos advance on their own until paused", async ({ page }) => {
+    const stage = getPhotoStage(page);
+    await expect(stage).toContainText("2 / 8", { timeout: 9000 });
+
+    await stage.getByRole("button", { name: "Pause animation" }).click();
+    await page.waitForTimeout(7500);
+    await expect(stage).toContainText("2 / 8");
+  });
+
+  test("photos stay still with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
 
-    const carousel = getProfileCarousel(page);
-    await expect(carousel).toHaveAttribute("aria-label", "Profile photos");
+    const stage = getPhotoStage(page);
+    await page.waitForTimeout(7500);
+    await expect(stage).toContainText("1 / 8");
+    await expect(
+      stage.getByRole("button", { name: "Pause animation" })
+    ).toHaveCount(0);
 
-    const track = carousel.locator('[data-slot="carousel-content"] > div');
-    const initialTransform = await track.evaluate(
-      (element) => getComputedStyle(element).transform
-    );
+    await stage.getByRole("button", { name: "Next photo" }).click();
+    await expect(stage).toContainText("2 / 8");
+  });
 
-    await page.waitForTimeout(4500);
-
-    const laterTransform = await track.evaluate(
-      (element) => getComputedStyle(element).transform
-    );
-    expect(laterTransform).toBe(initialTransform);
-
-    await carousel.getByRole("button", { name: "Next slide" }).click();
-    await expect
-      .poll(async () =>
-        track.evaluate((element) => getComputedStyle(element).transform)
-      )
-      .not.toBe(initialTransform);
+  test("color control reports its state", async ({ page }) => {
+    const color = getPhotoStage(page).getByRole("button", {
+      name: "Show photos in color",
+    });
+    await expect(color).toHaveAttribute("aria-pressed", "false");
+    await color.click();
+    await expect(color).toHaveAttribute("aria-pressed", "true");
   });
 
   test("photo slice sort scrambles, swaps slices, and exits cleanly", async ({
     page,
   }) => {
-    const carousel = getProfileCarousel(page);
+    const stage = getPhotoStage(page);
 
-    await carousel
+    await stage
       .getByRole("button", { name: "Scramble photo slices to sort" })
       .click();
 
-    const slices = carousel.locator('[data-slot="photo-slices"] button');
+    const slices = stage.locator('[data-slot="photo-slices"] button');
     await expect(slices).toHaveCount(4);
-    await expect(carousel).toContainText("Swaps 0");
+    await expect(stage).toContainText("Swaps 0");
 
     await slices.nth(0).click();
     await expect(slices.nth(0)).toHaveAttribute("aria-pressed", "true");
     await slices.nth(1).click();
 
-    await expect(carousel).toContainText("Swaps 1");
+    await expect(stage).toContainText("Swaps 1");
 
-    await carousel.getByRole("button", { name: "Exit photo sort" }).click();
-    await expect(carousel.locator('[data-slot="photo-slices"]')).toHaveCount(0);
+    await stage.getByRole("button", { name: "Exit photo sort" }).click();
+    await expect(stage.locator('[data-slot="photo-slices"]')).toHaveCount(0);
     await expect(
-      carousel.getByRole("button", { name: "Scramble photo slices to sort" })
+      stage.getByRole("button", { name: "Scramble photo slices to sort" })
     ).toBeVisible();
   });
 });
 
-test.describe("mobile layout", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+test.describe("responsive layout", () => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [768, 1024],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    test(`fits ${width}x${height} without horizontal overflow`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
 
-  test("shows the full name without horizontal overflow", async ({ page }) => {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Caspar Camille Rubin"
+      );
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      );
+      expect(overflow).toBe(0);
+    });
+  }
+
+  test("photo controls are on the first screen of a phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Next photo" })
+    ).toBeInViewport({ ratio: 1 });
+  });
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Caspar Camille Rubin"
-    );
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth
-    );
-    expect(overflow).toBe(0);
+  test("timeline runs down on phones and across on wide screens", async ({
+    page,
+  }) => {
+    const jobs = page
+      .getByRole("list", { name: "Work experience" })
+      .getByRole("listitem");
+    const getTops = async () => {
+      const oldest = await jobs
+        .first()
+        .getByText("Kilchenmann AG")
+        .boundingBox();
+      const newest = await jobs.last().getByText(EMPLOYER).boundingBox();
+      return { oldest: oldest!.y, newest: newest!.y };
+    };
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(jobs).toHaveCount(4);
+    const phone = await getTops();
+    expect(phone.newest).toBeLessThan(phone.oldest);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(jobs).toHaveCount(4);
+    const desktop = await getTops();
+    expect(desktop.newest).toBeGreaterThan(desktop.oldest);
   });
 });

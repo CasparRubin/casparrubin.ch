@@ -7,15 +7,75 @@ export const JOB_ROLES = [
 export const JOB_TITLE = JOB_ROLES.join(" & ");
 export const EMPLOYER = "University of Zürich";
 export const EMAIL = "caspar@helvety.com";
-export const BRAND_COLOR = "#0f766e";
+/** Keep in sync with the variables in app/globals.css. */
+export const COLORS = {
+  ink: "#0e1316",
+  paper: "#ffffff",
+  accent: "#ff5226",
+} as const;
+export const BRAND_COLOR = COLORS.accent;
 /** ISO date updated when public site content changes. Overridable via env. */
-export const SITE_LAST_MODIFIED = "2026-12-21";
+export const SITE_LAST_MODIFIED = "2026-12-22";
 const LOCATION = "Basel, Switzerland";
 
 export const BIRTH = { year: 1991, month: 6, day: 18 } as const;
 export const MARRIED_YEAR = 2022;
 export const DAUGHTER_BIRTH = { year: 2022, month: 12, day: 1 } as const;
 export const DOG_BIRTH = { year: 2020, month: 12, day: 1 } as const;
+
+type Month = readonly [year: number, month: number];
+
+export interface Employer {
+  name: string;
+  /** Pixel letters that fill the timeline bar, see lib/initials.ts. */
+  initials: string;
+  /** Oldest first. Months are inclusive, and no end means the job is current. */
+  jobs: readonly { title: string; from: Month; to?: Month }[];
+}
+
+/** Oldest first. */
+export const EMPLOYERS: readonly Employer[] = [
+  {
+    name: "Kilchenmann AG",
+    initials: "K",
+    jobs: [
+      {
+        title: "VIP Tech Support & Jr. IT Project Manager",
+        from: [2015, 10],
+        to: [2016, 12],
+      },
+      {
+        title: "IT Project Manager & Frontend Developer",
+        from: [2017, 1],
+        to: [2020, 10],
+      },
+    ],
+  },
+  {
+    name: "University Hospital Basel",
+    initials: "USB",
+    jobs: [
+      { title: "System Engineer SharePoint", from: [2020, 11], to: [2023, 10] },
+      { title: "System Engineer M365", from: [2023, 10], to: [2024, 6] },
+    ],
+  },
+  {
+    name: "ETH Zürich",
+    initials: "ETH",
+    jobs: [
+      {
+        title: "Software & Automation Engineer",
+        from: [2024, 6],
+        to: [2026, 7],
+      },
+    ],
+  },
+  {
+    name: EMPLOYER,
+    initials: "UZH",
+    jobs: [{ title: "Software & Automation Engineer", from: [2026, 8] }],
+  },
+];
 
 const PROFILE_IMAGE = `${SITE_URL}/caspar/casparCamilleRubin_1200x1600px_8.webp`;
 const PERSON_ID = `${SITE_URL}/#person`;
@@ -45,10 +105,6 @@ export function getEmployerDescription(): string {
 
 export function getManifestDescription(): string {
   return `Software architect & process automation engineer at ${EMPLOYER}, using Azure, Microsoft Power Platform and PostgreSQL.`;
-}
-
-export function getOgEmployerLine(): string {
-  return EMPLOYER;
 }
 
 export function getKeywords(): string[] {

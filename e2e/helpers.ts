@@ -17,8 +17,8 @@ export const EXTERNAL_LINKS = [
   { label: "Helvety", href: "https://helvety.com" },
 ] as const;
 
-export function getProfileCarousel(page: Page) {
-  return page.locator('[data-slot="carousel"]');
+export function getPhotoStage(page: Page) {
+  return page.locator('[data-slot="photo-stage"]');
 }
 
 export async function expectHomeIdentity(page: Page) {

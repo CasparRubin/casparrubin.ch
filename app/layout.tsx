@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Funnel_Display } from "next/font/google";
 import "./globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
@@ -21,10 +21,9 @@ export const viewport: Viewport = {
   themeColor: BRAND_COLOR,
 };
 
-const fontSans = Archivo({
+const fontSans = Funnel_Display({
   variable: "--font-sans-family",
   subsets: ["latin"],
-  axes: ["wdth"],
 });
 
 const description = getEmployerDescription();
@@ -58,20 +57,11 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: "en_US",
     type: "profile",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: title,
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["/opengraph-image"],
   },
 };
 
@@ -88,7 +78,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${fontSans.variable} antialiased`}
     >
-      <body className="min-h-svh selection:bg-primary selection:text-primary-foreground">
+      <body className="min-h-svh selection:bg-primary selection:text-ink">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

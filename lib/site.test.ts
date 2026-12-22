@@ -4,10 +4,10 @@ import {
   BRAND_COLOR,
   buildJsonLdGraph,
   EMPLOYER,
+  EMPLOYERS,
   getEmployerDescription,
   getKeywords,
   getManifestDescription,
-  getOgEmployerLine,
   JOB_TITLE,
 } from "./site";
 
@@ -19,18 +19,25 @@ describe("site copy", () => {
     expect(getManifestDescription()).toBe(
       `Software architect & process automation engineer at ${EMPLOYER}, using Azure, Microsoft Power Platform and PostgreSQL.`
     );
-    expect(getOgEmployerLine()).toBe(EMPLOYER);
     expect(getKeywords()).toContain(JOB_TITLE);
     expect(getKeywords()).toContain(EMPLOYER);
     expect(getKeywords()).toContain("AI Foundry");
     expect(new Set(getKeywords()).size).toBe(getKeywords().length);
     expect(getKeywords()).not.toContain("Software Engineer");
-    expect(BRAND_COLOR).toBe("#0f766e");
+    expect(BRAND_COLOR).toBe("#ff5226");
   });
 
   test("exposes the public job title", () => {
     expect(JOB_TITLE).toBe("Software Architect & Process Automation Engineer");
     expect(EMPLOYER).toBe("University of Zürich");
+  });
+
+  test("lists jobs oldest first, ending with the current employer", () => {
+    const jobs = EMPLOYERS.flatMap((employer) => employer.jobs);
+    const starts = jobs.map(({ from: [year, month] }) => year * 12 + month);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    expect(jobs.filter(({ to }) => !to)).toEqual([jobs[jobs.length - 1]]);
+    expect(EMPLOYERS[EMPLOYERS.length - 1].name).toBe(EMPLOYER);
   });
 
   test("builds JSON-LD with the employer", () => {

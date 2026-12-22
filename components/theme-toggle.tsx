@@ -33,16 +33,16 @@ export function ThemeToggle() {
       size="icon"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       aria-label={ariaLabel}
-      className="-mr-2.5 size-9 text-foreground"
+      className="size-13 bg-background text-foreground hover:bg-foreground hover:text-background focus-visible:ring-3 focus-visible:ring-primary dark:hover:bg-foreground"
     >
-      <span className="relative flex size-4 items-center justify-center">
+      <span className="relative flex size-5 items-center justify-center">
         <Sun
           aria-hidden="true"
-          className="absolute size-4 scale-100 rotate-0 transition-all duration-300 dark:scale-0 dark:-rotate-90"
+          className="absolute size-5 scale-100 rotate-0 transition-all duration-300 dark:scale-0 dark:-rotate-90"
         />
         <Moon
           aria-hidden="true"
-          className="absolute size-4 scale-0 rotate-90 transition-all duration-300 dark:scale-100 dark:rotate-0"
+          className="absolute size-5 scale-0 rotate-90 transition-all duration-300 dark:scale-100 dark:rotate-0"
         />
       </span>
     </Button>

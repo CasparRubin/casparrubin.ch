@@ -36,6 +36,12 @@ Personal website of Caspar Camille Rubin.
 | `bun run test:ci`                 | Unit tests + E2E with `CI=1` (production server, retries).           |
 | `bun run test:install`            | Download Chromium for Playwright (run once per machine or CI image). |
 
+## Link preview image
+
+`app/opengraph-image.png` is a picture of the page's own first screen. After
+changing the design, the first photo, or the job title, regenerate it with the
+dev server running: `node scripts/link-preview.mjs`.
+
 ## Testing
 
 Locally, `bun run test` tries to **reuse** a dev server already listening at

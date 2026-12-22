@@ -60,8 +60,23 @@ test.describe("SEO and metadata routes", () => {
     expect(json.icons?.[0]?.src).toBe("/icon.png");
   });
 
-  test("opengraph image route responds with a PNG", async ({ request }) => {
-    const res = await request.get("/opengraph-image");
+  test("link preview image is a PNG of the declared size", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const meta = (property: string) =>
+      page.locator(`meta[property="${property}"]`).getAttribute("content");
+    expect(await meta("og:image:width")).toBe("1200");
+    expect(await meta("og:image:height")).toBe("630");
+    expect(await meta("og:image:alt")).toContain(SITE_NAME);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      /opengraph-image/
+    );
+
+    const { pathname, search } = new URL((await meta("og:image"))!);
+    const res = await request.get(pathname + search);
     expect(res.ok()).toBeTruthy();
     expect(res.headers()["content-type"]).toContain("image/png");
   });

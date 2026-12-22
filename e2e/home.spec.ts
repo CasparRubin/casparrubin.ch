@@ -12,7 +12,7 @@ import {
   EMPLOYER,
   EXTERNAL_LINKS,
   expectHomeIdentity,
-  getProfileCarousel,
+  getPhotoStage,
 } from "./helpers";
 
 test.describe("home page", () => {
@@ -26,21 +26,32 @@ test.describe("home page", () => {
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
 
-    const fact = (label: string) =>
-      page.locator("dl > div").filter({
-        has: page.getByText(label, { exact: true }),
-      });
-    await expect(fact("Born")).toContainText(/1991 \(\d+\)/);
-    await expect(fact("Lives in")).toContainText(/Basel, \d{2}:\d{2}/);
-    await expect(fact("Family")).toContainText("Married in 2022");
-    await expect(fact("Works at")).toContainText(EMPLOYER);
-    await expect(fact("Builds")).toContainText("Helvety");
+    const timeline = page.getByRole("region", { name: "Timeline" });
+    await expect(timeline).toContainText(/Born in 1991 \(\d+\)/);
+    await expect(timeline).toContainText(/One dog \(\d+\)/);
+    await expect(timeline).toContainText("Married in 2022");
+    await expect(timeline).toContainText(/One daughter \(\d+\)/);
 
-    const carousel = getProfileCarousel(page);
+    const employers = timeline
+      .getByRole("list", { name: "Work experience" })
+      .getByRole("listitem");
+    await expect(employers).toHaveCount(4);
+    await expect(employers.first()).toContainText("Kilchenmann AG");
+    await expect(employers.first()).toContainText("Oct 2015 to Dec 2016");
+    await expect(employers.first()).toContainText("Jan 2017 to Oct 2020");
+    await expect(employers.last()).toContainText(EMPLOYER);
+    await expect(employers.last()).toContainText("Aug 2026 to today");
+
+    const work = page.getByRole("region", { name: "Work" });
+    await expect(work).toContainText(EMPLOYER);
+    await expect(work).toContainText("live in Basel.");
+    await expect(work).toContainText("Helvety");
+
+    const stage = getPhotoStage(page);
     await expect(
-      carousel.getByRole("img", { name: "Caspar Camille Rubin" }).first()
+      stage.getByRole("img", { name: "Caspar Camille Rubin" }).first()
     ).toBeVisible();
-    await expect(page.getByText(/Image \d+ \/ 8/).first()).toBeVisible();
+    await expect(page.getByText(/Photo \d+ \/ 8/).first()).toBeVisible();
   });
 
   test("hydrates without console or page errors", async ({ page }) => {
