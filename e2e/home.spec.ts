@@ -47,21 +47,16 @@ test.describe("home page", () => {
     await expect(work).toContainText(`Working at the ${EMPLOYER}`);
     const companies = work.locator("ol > li");
     await expect(companies).toHaveCount(5);
-    await expect(companies.first()).toContainText("before 2015-10");
-    await expect(companies.first()).toContainText("Studies");
+    await expect(companies.first()).toContainText(EMPLOYER);
+    await expect(companies.last()).toContainText("Studies");
 
-    // Jobs at the same company share a row with the total and their own dates.
-    const kilchenmann = companies.nth(1);
+    // Jobs at the same company share a row with the total and their own lengths.
+    const kilchenmann = companies.nth(3);
     await expect(kilchenmann).toContainText("Kilchenmann AG");
-    await expect(kilchenmann).toContainText("2015-10 to 2020-10");
     await expect(kilchenmann).toContainText("5y 1m");
     const jobs = kilchenmann.getByRole("listitem");
     await expect(jobs).toHaveCount(2);
-    await expect(jobs.first()).toContainText("2015-10 to 2016-12");
-    await expect(jobs.first()).toContainText("1y 3m");
-
-    await expect(companies.last()).toContainText(EMPLOYER);
-    await expect(companies.last()).toContainText("2026-08 to now");
+    await expect(jobs.last()).toContainText("1y 3m");
 
     const helvety = page.getByRole("region", { name: "Free time" });
     await expect(helvety).toContainText("Building Helvety");
@@ -77,10 +72,10 @@ test.describe("home page", () => {
     );
 
     const photos = getPhotos(page);
+    await expect(photos.getByRole("img")).toHaveCount(14);
     await expect(
       photos.getByRole("img", { name: "Caspar Camille Rubin" })
     ).toBeVisible();
-    await expect(photos).toContainText("Photo 1 / 8");
   });
 
   test("hydrates without console or page errors", async ({ page }) => {

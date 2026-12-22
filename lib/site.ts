@@ -11,8 +11,8 @@ export const EMPLOYER = "University of Zürich";
 export const EMAIL = "caspar@helvety.com";
 /** Keep in sync with the variables in app/globals.css. */
 export const COLORS = {
-  ink: "#0e1316",
-  paper: "#ffffff",
+  ink: "#141517",
+  paper: "#f8f6f1",
 } as const;
 /** ISO date updated when public site content changes. Overridable via env. */
 export const SITE_LAST_MODIFIED = "2026-12-22";

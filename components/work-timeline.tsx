@@ -4,11 +4,11 @@ import { useRef, type CSSProperties } from "react";
 import { RotateCcw } from "lucide-react";
 
 import { LiveDuration } from "@/components/live-duration";
+import { SketchFrame } from "@/components/sketch";
 import {
   BIRTH,
   EMPLOYERS,
   formatDuration,
-  formatMonth,
   SITE_LAST_MODIFIED,
 } from "@/lib/site";
 
@@ -38,7 +38,6 @@ type Month = readonly [year: number, month: number];
 
 interface Entry {
   title: string;
-  period: string;
   start: number;
   end: number;
   /** Where the length counts from, for the job that is still running. */
@@ -47,39 +46,39 @@ interface Entry {
 }
 
 interface Row extends Entry {
-  /** Oldest first. */
+  /** Newest first. */
   jobs: Entry[];
 }
 
 function toEntry(title: string, from: Month, to?: Month): Entry {
   return {
     title,
-    period: `${formatMonth(from)} to ${to ? formatMonth(to) : "now"}`,
     start: toAge(from[0], from[1] - 1),
     end: to ? toAge(...to) : toAge(NOW_YEAR, NOW_MONTH),
     ...(to ? { length: formatDuration(from, to) } : { since: from }),
   };
 }
 
-/** The studies, then one row per company, oldest first. */
+/** Current employer on top, down to studies at the bottom. */
 const ROWS: Row[] = [
+  ...[...EMPLOYERS].reverse().map(({ name, jobs }) => ({
+    ...toEntry(name, jobs[0].from, jobs[jobs.length - 1].to),
+    jobs: [...jobs]
+      .reverse()
+      .map(({ title, from, to }) => toEntry(title, from, to)),
+  })),
   {
     title: "Studies",
-    period: `before ${formatMonth(FIRST_MONTH)}`,
     start: FIRST_AGE,
     end: toAge(FIRST_MONTH[0], FIRST_MONTH[1] - 1),
     jobs: [],
   },
-  ...EMPLOYERS.map(({ name, jobs }) => ({
-    ...toEntry(name, jobs[0].from, jobs[jobs.length - 1].to),
-    jobs: jobs.map(({ title, from, to }) => toEntry(title, from, to)),
-  })),
 ];
 
 const TODAY = toPercent(toAge(NOW_YEAR, NOW_MONTH));
 
-/** The today line travels from the studies to now and draws what it passes. */
-const SWEEP_MS = 3200;
+/** The today line travels from studies to now, synced to scroll or replayed snappily. */
+const SWEEP_MS = 1400;
 
 function sweep(from: number, to: number) {
   return {
@@ -88,199 +87,264 @@ function sweep(from: number, to: number) {
   } as CSSProperties;
 }
 
-const GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 px-(--pad) md:gap-x-0 md:grid-cols-[calc(5*var(--cell))_minmax(0,1fr)_3.5rem] lg:chart-columns";
-
 function place(from: number, to: number) {
   const start = toPercent(from);
   const end = toPercent(to);
   return { left: `${start}%`, right: `${100 - end}%`, ...sweep(start, end) };
 }
 
-function TodayLine({ className }: { className: string }) {
+/** Shared 2-column layout on md+: Label (+ duration badge) | Wide age chart. */
+const ROW_GRID =
+  "grid grid-cols-1 md:grid-cols-[minmax(17rem,23rem)_minmax(0,1fr)] md:items-center md:gap-x-6 lg:grid-cols-[minmax(20rem,27rem)_minmax(0,1fr)]";
+
+function DurationValue({ entry }: { entry: Entry }) {
+  if (entry.since) return <LiveDuration from={entry.since} />;
+  if (entry.length) return <>{entry.length}</>;
+  return null;
+}
+
+/** Distinct pill badge for years/months placed behind company and job titles. */
+function DurationBadge({ entry }: { entry: Entry }) {
+  if (!entry.since && !entry.length) return null;
+  const isCurrent = Boolean(entry.since);
   return (
     <span
-      className={`sweep-line pointer-events-none absolute inset-x-0 -inset-y-px z-2 ${className}`}
-      style={{ "--today": `${TODAY}%` } as CSSProperties}
+      className={`ml-2 inline-block rounded-xs border px-1.5 py-px align-baseline text-[0.6875rem] leading-4 font-semibold tracking-tight whitespace-nowrap tabular-nums ${
+        isCurrent
+          ? "border-accent/35 bg-accent/12 text-accent"
+          : "border-line/45 bg-foreground/[0.05] text-foreground/80"
+      }`}
     >
-      <span
-        data-slot="today-line"
-        className="sweep-pulse absolute inset-y-0 w-px bg-accent"
-        style={{ left: `${TODAY}%` }}
-      />
+      <DurationValue entry={entry} />
     </span>
   );
 }
 
-function getBarClass({ since, length }: Entry) {
-  if (since) return "bg-accent";
-  if (length)
-    return "hatch border border-current bg-background text-foreground";
-  return "hatch mask-l-from-0% text-foreground";
-}
+/** Hand-hatched timeline bar with crisp, high-contrast duration rendered inside. */
+function Bar({ entry }: { entry: Entry }) {
+  const isCurrent = Boolean(entry.since);
+  const isPast = Boolean(entry.length);
+  const hasDuration = isCurrent || isPast;
 
-/** A bar next to its text, or below it with its own scale on small screens. */
-function Track({ entry }: { entry: Entry }) {
   return (
     <div
       aria-hidden="true"
-      className="relative max-lg:year-grid max-lg:my-3 max-lg:h-4 max-md:col-span-2 md:max-lg:col-span-2 md:max-lg:col-start-2 lg:col-start-3 lg:row-start-1 lg:h-6"
+      className="relative h-7 max-md:mt-1.5 md:col-start-2 md:row-start-1"
     >
-      <TodayLine className="lg:hidden" />
       <span
-        className={`sweep-bar absolute top-1/2 h-3 -translate-y-1/2 ${getBarClass(entry)}`}
+        className={`sweep-bar absolute top-1/2 flex h-6 -translate-y-1/2 items-center justify-center ${
+          isCurrent
+            ? "bg-accent text-background"
+            : isPast
+              ? "bg-background text-foreground"
+              : "h-4 mask-l-from-0% text-foreground/65"
+        }`}
         style={place(entry.start, entry.end)}
-      />
+      >
+        {!isCurrent && (
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 block size-full overflow-hidden"
+          >
+            <rect width="100%" height="100%" fill="url(#sketch-bar-hatch)" />
+          </svg>
+        )}
+        {isPast && <SketchFrame className="text-foreground/75" />}
+        {hasDuration && (
+          <span
+            className={`relative z-1 rounded-xs px-1.5 py-0.5 text-xs leading-none font-semibold whitespace-nowrap tabular-nums ${
+              isCurrent
+                ? "bg-accent text-background"
+                : "bg-background text-foreground shadow-[0_0_0_1px_var(--line-fine)]"
+            }`}
+          >
+            <DurationValue entry={entry} />
+          </span>
+        )}
+      </span>
+
+      {/* Gentle pulse ONLY on the current job */}
+      {isCurrent && (
+        <span
+          className="sweep-line pointer-events-none absolute inset-x-0 inset-y-0 z-2"
+          style={{ "--today": `${TODAY}%` } as CSSProperties}
+        >
+          <span
+            className="sweep-pulse absolute inset-y-0 w-px bg-accent"
+            style={{ left: `${TODAY}%` }}
+          />
+        </span>
+      )}
     </div>
   );
 }
 
-function Length({ entry }: { entry: Entry }) {
-  return (
-    <p className="text-right text-xs leading-6 md:col-start-3 lg:col-start-4">
-      {entry.since ? <LiveDuration from={entry.since} /> : entry.length}
-    </p>
-  );
-}
-
-/** Waits for the signal to arrive, see components/signal.tsx. */
+/** Starts when the scroll-linked orange signal reaches Work. */
 export function WorkTimeline() {
   const ref = useRef<HTMLDivElement>(null);
+  const replayTimer = useRef<number | undefined>(undefined);
 
   const replay = () => {
-    for (const animation of ref.current?.getAnimations({ subtree: true }) ??
-      []) {
+    const root = ref.current;
+    if (!root) return;
+    root.setAttribute("data-replaying", "");
+    root.setAttribute("data-playing", "");
+    window.clearTimeout(replayTimer.current);
+    for (const animation of root.getAnimations({ subtree: true })) {
       if (
         animation instanceof CSSAnimation &&
         animation.animationName.startsWith("sweep")
       ) {
         animation.currentTime = 0;
+        animation.play();
       }
     }
+    replayTimer.current = window.setTimeout(() => {
+      root.removeAttribute("data-replaying");
+    }, SWEEP_MS + 100);
   };
 
   return (
     <div
       ref={ref}
       data-timeline
-      className="relative"
+      className="relative px-5 pb-7 lg:px-7"
       style={
         { "--years": AGES.length, "--sweep": `${SWEEP_MS}ms` } as CSSProperties
       }
     >
-      <div className={`max-md:hidden ${GRID} text-xs leading-8 text-muted`}>
-        <span aria-hidden="true">Period</span>
-        <span className="flex items-center justify-between md:pr-4">
-          <span className="flex items-center gap-4">
-            <span aria-hidden="true">Company</span>
-            <button
-              type="button"
-              onClick={replay}
-              aria-label="Replay timeline"
-              className="group flex size-8 items-center justify-center -outline-offset-2 hover:text-foreground motion-reduce:hidden"
-            >
-              <RotateCcw
-                className="size-3.5 transition-transform duration-500 group-hover:-rotate-180"
-                aria-hidden="true"
-              />
-            </button>
-          </span>
-          <span aria-hidden="true" className="max-lg:hidden">
-            Age
-          </span>
-        </span>
-        <span aria-hidden="true" className="flex max-lg:hidden">
-          {AGES.map((age, index) => (
-            <span
-              key={age}
-              style={sweep(toPercent(age), toPercent(age + 1))}
-              className={`sweep-age flex-1 pl-1 ${index === AGES.length - 1 ? "text-foreground" : ""}`}
-            >
-              {age}
-            </span>
-          ))}
-        </span>
-        <span aria-hidden="true" className="text-right">
-          Length
-        </span>
+      {/* Minimal age ruler aligned directly over the chart column */}
+      <div className={`${ROW_GRID} mb-2 pt-1`}>
+        <div className="flex items-center md:col-start-1">
+          <button
+            type="button"
+            onClick={replay}
+            aria-label="Replay timeline"
+            className="group -ml-1.5 flex size-7 items-center justify-center text-muted transition-colors hover:text-foreground motion-reduce:hidden"
+          >
+            <RotateCcw
+              className="size-3.5 transition-transform duration-500 group-hover:-rotate-180"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div className="md:col-start-2">
+          <div
+            aria-hidden="true"
+            className="flex text-[0.6875rem] leading-5 text-muted tabular-nums"
+          >
+            {AGES.map((age, index) => (
+              <span
+                key={age}
+                style={sweep(toPercent(age), toPercent(age + 1))}
+                className={`sweep-age flex-1 pl-0.5 ${
+                  index === AGES.length - 1
+                    ? "font-medium text-accent"
+                    : "max-sm:odd:text-transparent"
+                }`}
+              >
+                {age}
+              </span>
+            ))}
+          </div>
+
+          {/* Hand-drawn wobbly ruler baseline */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 400 6"
+            preserveAspectRatio="none"
+            className="pointer-events-none block h-1.5 w-full text-line"
+          >
+            <path
+              d="M0 3.2 Q110 1.8 220 3.5 T400 2.6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+              opacity="0.7"
+            />
+          </svg>
+        </div>
       </div>
 
-      <ol>
-        {ROWS.map((row, index) => {
-          const isFirst = index === 0;
-          const isLast = index === ROWS.length - 1;
-          const isGroup = row.jobs.length > 1;
-
-          return (
-            <li
-              key={row.title}
-              data-draw
-              style={{ "--delay": `${index * 70}ms` } as CSSProperties}
-              className={`${GRID} md:rule-t max-md:not-first:rule-t pen-fine pt-3 [--over-end:0.75rem] lg:pb-3 ${row.jobs.length === 0 ? "text-muted" : ""}`}
+      {/* Unified chart area: continuous year-grid + calm today-line, zero horizontal separators */}
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 ${ROW_GRID}`}
+        >
+          <div className="year-grid relative h-full md:col-start-2 [--over-end:0.5rem] [--over-start:0.25rem]">
+            {/* Static anchor at TODAY% so the scroll trace always targets the exact current line */}
+            <span
+              data-slot="today-anchor"
+              className="pointer-events-none absolute inset-y-0 w-px"
+              style={{ left: `${TODAY}%` }}
+            />
+            <span
+              className="sweep-line absolute inset-x-0 -inset-y-1 z-1"
+              style={{ "--today": `${TODAY}%` } as CSSProperties}
             >
-              {/* One scale behind all bars of the row on large screens. */}
-              <div
-                aria-hidden="true"
-                className={`year-grid -my-3 max-lg:hidden lg:col-start-3 lg:row-span-2 lg:row-start-1 ${isFirst ? "[--over-start:0.375rem]" : ""} ${isLast ? "[--over-end:0.75rem]" : ""}`}
-              >
-                <TodayLine
-                  className={`${isFirst ? "-top-2" : ""} ${isLast ? "-bottom-3" : ""}`}
-                />
-              </div>
-              <h3
-                className={`md:col-start-2 md:row-start-1 md:pr-4 ${row.jobs.length > 0 ? "font-medium" : ""}`}
-              >
-                {row.title}
-              </h3>
-              <Length entry={row} />
-              <p className="text-xs leading-6 max-md:col-span-2 md:col-start-1 md:row-start-1">
-                {row.period}
-              </p>
-              {row.jobs.length === 0 && <Track entry={row} />}
-              {/* Holds the bars of one company together. */}
-              {isGroup && (
-                <div
-                  aria-hidden="true"
-                  className="relative col-start-3 row-start-1 h-6 max-lg:hidden"
-                >
-                  <span
-                    className="sweep-bar absolute top-1/2 flex h-2 -translate-y-1/2 items-center border-x border-current text-muted"
-                    style={place(row.start, row.end)}
+              <span
+                data-slot="today-line"
+                className="absolute inset-y-0 w-px bg-accent/60"
+                style={{ left: `${TODAY}%` }}
+              />
+            </span>
+          </div>
+        </div>
+
+        <ol className="relative z-1 space-y-5 pt-1">
+          {ROWS.map((row) => {
+            const isStudies = row.jobs.length === 0;
+            const isGroup = row.jobs.length > 1;
+
+            return (
+              <li key={row.title} className={isStudies ? "text-muted" : ""}>
+                <div className={ROW_GRID}>
+                  <h3
+                    className={`text-sm leading-5 md:col-start-1 ${
+                      isStudies
+                        ? "font-normal text-muted"
+                        : "font-semibold text-foreground"
+                    }`}
                   >
-                    <span className="h-px flex-1 bg-current" />
-                  </span>
-                </div>
-              )}
-              {row.jobs.length > 0 && (
-                <ul
-                  className={`col-span-full grid grid-cols-subgrid text-muted md:row-start-2 ${isGroup ? "pt-1.5 lg:gap-y-1.5" : ""}`}
-                >
-                  {row.jobs.map((job) => (
-                    <li
-                      key={job.title}
-                      className="col-span-full grid grid-cols-subgrid"
+                    {row.title}
+                    <DurationBadge entry={row} />
+                  </h3>
+                  {isStudies && <Bar entry={row} />}
+                  {isGroup && (
+                    <div
+                      aria-hidden="true"
+                      className="relative hidden h-5 md:col-start-2 md:block"
                     >
-                      <h4 className="md:col-start-2 md:row-start-1 md:pr-4">
-                        {job.title}
-                      </h4>
-                      {/* A single job has the same dates as the company. */}
-                      {isGroup && (
-                        <>
-                          <Length entry={job} />
-                          <p className="text-xs leading-6 max-md:col-span-2 md:col-start-1 md:row-start-1">
-                            {job.period}
-                          </p>
-                        </>
-                      )}
-                      <Track entry={job} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                      <span
+                        className="sweep-bar absolute top-1/2 flex h-2 -translate-y-1/2 items-center border-x border-line text-line"
+                        style={place(row.start, row.end)}
+                      >
+                        <span className="h-px flex-1 bg-current" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {row.jobs.length > 0 && (
+                  <ul className="mt-1.5 space-y-2">
+                    {row.jobs.map((job) => (
+                      <li key={job.title} className={ROW_GRID}>
+                        <h4 className="text-xs leading-5 text-muted md:col-start-1">
+                          {job.title}
+                          {isGroup && <DurationBadge entry={job} />}
+                        </h4>
+                        <Bar entry={job} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

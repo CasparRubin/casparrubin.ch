@@ -60,6 +60,8 @@ export function refreshFacts(sheet: Element) {
 
 /** Tells the photos that the signal went by, see components/photos.tsx. */
 export const PHOTOS_EVENT = "refresh-photos";
+/** Tells the photos the orange trace's 0..1 progress across the gallery. */
+export const PHOTOS_SCROLL_EVENT = "scroll-photos";
 
 export function refreshPhotos(sheet: Element) {
   sheet

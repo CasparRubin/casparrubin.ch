@@ -38,24 +38,18 @@ export function NameDrawing() {
   return (
     <div
       data-slot="name"
-      className="relative [--marks:2.125rem] text-[calc(var(--cell)/0.6)] leading-[1.32] font-medium"
+      className="relative [--marks:2.35rem] text-[calc(var(--cell)/0.6)] leading-[1.32] font-medium"
     >
-      {/* On the grid of the sheet, but some lines are longer than others. */}
+      {/* Hand-penciled drafting graph instead of sterile straight grid lines */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-4 right-0 -bottom-6 -left-(--cell) size-[calc(100%+var(--cell))] text-foreground [mask-image:linear-gradient(to_right,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.55)_72%,transparent_100%)]"
+      >
+        <rect width="100%" height="100%" fill="url(#sketch-graph)" />
+      </svg>
       <div
         aria-hidden="true"
-        className="cells absolute inset-y-0 right-0 -left-(--cell)"
-      />
-      <div
-        aria-hidden="true"
-        className="cells absolute -top-5 right-0 bottom-0 -left-(--cell) [--every:3]"
-      />
-      <div
-        aria-hidden="true"
-        className="cells absolute -top-2 right-0 -bottom-14 -left-(--cell) [--every:5] [--fade-end:3.5rem]"
-      />
-      <div
-        aria-hidden="true"
-        className="name-guides absolute inset-y-0 right-0 -left-(--cell)"
+        className="name-guides absolute inset-y-0 right-0 -left-(--cell) opacity-55"
       />
       {GUIDES.map(({ label, top }) => (
         <span
@@ -64,7 +58,7 @@ export function NameDrawing() {
           className="absolute right-3 h-0 max-lg:hidden"
           style={{ top: `${top}em` }}
         >
-          <span className="block -translate-y-1/2 bg-background px-1 text-[0.625rem] leading-none font-normal text-muted">
+          <span className="block -translate-y-1/2 bg-background px-1.5 font-sketch text-sm leading-none font-normal text-muted">
             {label}
           </span>
         </span>
@@ -86,12 +80,12 @@ export function NameDrawing() {
               <>
                 <span className="invisible">{text}</span>
                 <span className="absolute -right-px bottom-0 left-0 text-center text-[0.6875rem] leading-4 font-normal text-muted">
-                  <span className="flex h-3 items-center border-x border-line">
-                    <span className="h-px flex-1 bg-line" />
+                  <span className="flex h-3 items-center border-x border-line/80">
+                    <span className="h-px flex-1 border-t border-dashed border-line/80" />
                     <span className="bg-background px-1.5">{label}</span>
-                    <span className="h-px flex-1 bg-line" />
+                    <span className="h-px flex-1 border-t border-dashed border-line/80" />
                   </span>
-                  <span className="block h-4 text-foreground">
+                  <span className="block h-5 font-sketch text-sm leading-5 text-foreground/90">
                     <span className="bg-background px-1.5">
                       {nicknames.join(", ")}
                     </span>

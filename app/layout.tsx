@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono } from "next/font/google";
+import { Caveat, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
@@ -26,6 +26,12 @@ export const viewport: Viewport = {
 const fontMono = JetBrains_Mono({
   variable: "--font-mono-family",
   subsets: ["latin"],
+});
+
+const fontSketch = Caveat({
+  variable: "--font-sketch-family",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 const description = getEmployerDescription();
@@ -78,7 +84,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fontMono.variable} antialiased`}
+      className={`${fontMono.variable} ${fontSketch.variable} antialiased`}
     >
       <body className="min-h-svh">
         <script

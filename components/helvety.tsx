@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 
+import { SketchFrame, SketchUnderline } from "@/components/sketch";
 import { Tag } from "@/components/tag";
 import logo from "@/public/helvety.svg";
 
@@ -49,100 +50,109 @@ const LINKS = [
 ] as const;
 
 const HOVER_CLASS =
-  "-outline-offset-2 hover:bg-foreground hover:text-background";
-
-const LOGO_SIZE = "aspect-square w-36 md:w-full";
-
-/** The logo and the first solution share a column. */
-const COLUMNS =
-  "md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(7*var(--cell))_minmax(0,1fr)] wide:grid-cols-[calc(6*var(--cell))_minmax(0,1fr)]";
-const SOLUTION_COLUMNS =
-  "sm:grid-cols-2 md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:grid-cols-[calc(7*var(--cell))_1fr_1fr] wide:grid-cols-[calc(6*var(--cell))_1fr_1fr]";
+  "-outline-offset-2 transition-colors hover:bg-foreground hover:text-background";
 
 export function Helvety() {
   return (
-    <>
-      <div
-        className={`max-md:mt-5 max-md:rule-t grid lg:grid-rows-[1fr_auto] ${COLUMNS}`}
-      >
-        {/* A line drawing until the signal arrives, see components/signal.tsx. */}
-        <div data-slot="helvety-logo" className="relative lg:row-span-2">
-          <svg
-            viewBox="0 0 500 500"
-            aria-hidden="true"
-            className={`absolute top-0 left-0 fill-none stroke-line ${LOGO_SIZE}`}
+    <div className="flex flex-col">
+      <div className="grid gap-6 px-5 py-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center lg:px-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+          {/* Monochrome line drawing that fills in with color as you scroll to the bottom. */}
+          <div
+            data-slot="helvety-logo"
+            className="relative size-20 shrink-0 -rotate-[0.6deg] sm:size-24"
           >
-            <path
-              vectorEffect="non-scaling-stroke"
-              d="M307.62 414.31h-96.68V288.82H95.95v-84.96h114.99V85.7h96.68zM0 85.69h95.95v104.47H55.84v114h40.11v110.14H0"
-            />
-          </svg>
-          {/* The logo ends in red, so the red can fill the rest of the cell. */}
-          <div className="logo-fill relative h-full bg-[#ff0000]">
-            <Image
-              src={logo}
-              alt="Helvety logo"
-              loading="eager"
-              className={LOGO_SIZE}
-            />
+            <SketchFrame className="text-line/70" />
+            <svg
+              viewBox="0 0 500 500"
+              aria-hidden="true"
+              className="absolute inset-0 size-full fill-none stroke-foreground/65"
+            >
+              <path
+                vectorEffect="non-scaling-stroke"
+                strokeWidth="1.25"
+                d="M307.62 414.31h-96.68V288.82H95.95v-84.96h114.99V85.7h96.68zM0 85.69h95.95v104.47H55.84v114h40.11v110.14H0"
+              />
+            </svg>
+            <div className="logo-fill relative size-full bg-[#ff0000]">
+              <Image
+                src={logo}
+                alt="Helvety logo"
+                loading="eager"
+                className="size-full"
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h3>
+                <span className="block text-xs leading-5 tracking-wide text-muted">
+                  Building{" "}
+                </span>
+                <span
+                  data-slot="fact"
+                  className="block text-2xl leading-8 font-semibold tracking-tight text-foreground lg:text-[1.75rem] lg:leading-9"
+                >
+                  <SketchUnderline>Helvety</SketchUnderline>
+                </span>
+              </h3>
+              <div className="self-end pb-1">
+                <Tag>Private startup</Tag>
+              </div>
+            </div>
+
+            <p className="mt-3 max-w-xl text-sm leading-6 text-pretty text-foreground/85">
+              Open-source, local-first software, engineered in Switzerland. No
+              accounts, no uploads, no analytics.
+            </p>
           </div>
         </div>
-        <div className="md:rule-l px-(--pad) py-5">
-          <h3>
-            <span className="block text-sm leading-6 text-muted min-[120rem]:text-base">
-              Building{" "}
-            </span>
-            <span
-              data-slot="fact"
-              className="block text-3xl leading-tight font-medium tracking-tight md:text-5xl"
-            >
-              Helvety
-            </span>
-          </h3>
-          <p className="mt-3">
-            <Tag>Private startup</Tag>
-          </p>
-          <p className="mt-4 max-w-xl text-base leading-7 text-pretty lg:text-lg lg:leading-8">
-            Open-source, local-first software, engineered in Switzerland.
-            Private, simple and clean: no accounts, no uploads, no analytics.
-          </p>
-        </div>
-        <div className="rule-t lg:rule-l grid md:col-span-2 md:grid-cols-[calc(8*var(--cell))_minmax(0,1fr)] lg:col-span-1 lg:col-start-2 lg:grid-cols-2">
+
+        <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
           {LINKS.map(({ label, href }) => (
             <a
               key={label}
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`max-md:not-first:rule-t md:not-first:rule-l flex items-center justify-between px-(--pad) py-4 [--over-start:0.75rem] ${HOVER_CLASS}`}
+              className={`flex items-center justify-between gap-4 border border-line/60 px-4 py-2.5 text-xs font-medium ${HOVER_CLASS}`}
             >
-              {label}
-              <ArrowUpRight className="size-4" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
             </a>
           ))}
         </div>
       </div>
 
-      <ul className={`grid ${SOLUTION_COLUMNS}`}>
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {SOLUTIONS.map(({ name, text, slug }) => (
           <li
             key={slug}
-            className="rule-t sm:rule-l pen-fine flex [--over-end:0.75rem]"
+            className="rule-t pen-fine flex sm:max-lg:even:rule-l lg:not-[:nth-child(3n+1)]:rule-l [--over-end:0.5rem]"
           >
             <a
               href={`${SOLUTIONS_URL}/${slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group flex-1 px-(--pad) py-4 ${HOVER_CLASS}`}
+              className={`group flex flex-1 items-start justify-between gap-3 px-5 py-4 lg:px-7 ${HOVER_CLASS}`}
             >
-              <span className="block font-medium">{name}</span>
-              <span className="block text-xs leading-5 text-muted group-hover:text-background">
-                {text}
+              <span className="min-w-0">
+                <span className="block text-sm leading-5 font-medium">
+                  {name}
+                </span>
+                <span className="mt-0.5 block text-xs leading-5 text-muted group-hover:text-background/85">
+                  {text}
+                </span>
               </span>
+              <ArrowUpRight
+                className="mt-0.5 size-3.5 shrink-0 text-muted/60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-background"
+                aria-hidden="true"
+              />
             </a>
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

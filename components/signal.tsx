@@ -2,42 +2,28 @@
 
 import { useEffect, useRef } from "react";
 
-import {
-  cancelRefresh,
-  clearLogo,
-  fillLogo,
-  refreshFacts,
-  refreshName,
-  refreshPhotos,
-} from "@/lib/refresh";
-
 type Point = readonly [x: number, y: number];
-/** Part of the route that is lit, as distances from its start. */
-type Lit = readonly [from: number, to: number];
 
-type Target = "chart" | "helvety";
-/**
- * Places on a route: it starts at the name, splits at the fork and may have to
- * wait on the way until its target is in view.
- */
-type Stop = "name" | "fork" | "wait" | "end";
-
-interface Route {
+interface ScrollRoute {
   path: string;
-  stops: Record<Stop, Lit>;
+  total: number;
+  startLength: number;
+  workStartLength: number;
+  workEndLength: number;
+  helvetyStartLength: number;
 }
 
-/** Length of the signal while it waits for its target to come into view. */
-const WAITING_LENGTH = 90;
-/** Time from the start of one refresh to the next, and the least rest between. */
-const REFRESH_INTERVAL = 5000;
-const REFRESH_REST = 300;
-/** Leaves time for the name before and the logo after it. */
-const REFRESH_MOVE = 2100;
-const EASE_IN_OUT = "cubic-bezier(0.45, 0, 0.5, 1)";
-// These two meet at the same speed, for routes that go on after the fork.
-const EASE_IN = "cubic-bezier(0.5, 0, 0.8, 0.7)";
-const EASE_OUT = "cubic-bezier(0.2, 0.3, 0.5, 1)";
+/** Length of the bright leading orange stroke at the scroll head. */
+const HEAD_LENGTH = 115;
+
+/** Pool of tiny hand-drawn ink sparks that pop around the moving nib. */
+const SPARK_SHAPES = [
+  "M-3 0 L3 0", // tiny ink dash
+  "M-2.5 0 L2.5 0 M0 -2.5 L0 2.5", // tiny crosshair +
+  "M-2.2 -1.8 L2.4 1.6", // angled pen flick
+  "M-1.5 0 A1.5 1.5 0 1 0 1.5 0 A1.5 1.5 0 1 0 -1.5 0", // tiny ink drop
+  "M-2.5 1.5 Q0 -1.5 2.5 1.2", // tiny sketch arc
+] as const;
 
 function getLength(points: Point[]) {
   return points
@@ -50,118 +36,221 @@ function getLength(points: Point[]) {
 }
 
 /**
- * Both routes follow the ruled lines and share the way along the header and
- * down the photo (or the screen edge on phones). They split at the top of the
- * work section: one goes along it to the chart, the other one down the right
- * edge to Helvety, where it ends as a frame around the logo.
+ * Groups visible photo cards into rows and returns an orthogonal path that
+ * weaves cleanly through the gaps (gutters) between the photos.
  */
-function getRoute(svg: SVGSVGElement, sheet: HTMLElement, target: Target) {
+function buildPhotoWeave(
+  photosEl: Element,
+  entryTop: number,
+  exitY: number,
+  leftEdge: number,
+  rightEdge: number
+): Point[] {
+  const rects = [...photosEl.querySelectorAll('[data-slot="photo"]')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+
+  if (rects.length < 2) {
+    return [
+      [rightEdge, entryTop],
+      [rightEdge, exitY],
+    ];
+  }
+
+  // Group cards into visual rows by their top coordinate.
+  const rows: DOMRect[][] = [];
+  for (const rect of rects) {
+    const existing = rows.find((row) => Math.abs(row[0].top - rect.top) < 24);
+    if (existing) {
+      existing.push(rect);
+    } else {
+      rows.push([rect]);
+    }
+  }
+  rows.sort((a, b) => a[0].top - b[0].top);
+  for (const row of rows) {
+    row.sort((a, b) => a.left - b.left);
+  }
+
+  const cols = rows[0].length;
+  // Vertical gutter X coordinates between adjacent columns.
+  const vGutters: number[] = [];
+  for (let c = 0; c < cols - 1; c++) {
+    vGutters.push((rows[0][c].right + rows[0][c + 1].left) / 2);
+  }
+
+  // Horizontal gutter Y coordinates between adjacent rows.
+  const hGutters: number[] = [];
+  for (let r = 0; r < rows.length - 1; r++) {
+    const rowBottom = Math.max(...rows[r].map((rect) => rect.bottom));
+    const nextTop = Math.min(...rows[r + 1].map((rect) => rect.top));
+    hGutters.push((rowBottom + nextTop) / 2);
+  }
+
+  const topGutter = Math.max(entryTop, rows[0][0].top - 8);
+
+  // Multi-column (2-row) desktop layout (e.g. 7x2 or 4x2): weave cleanly
+  // through evenly spaced vertical gutters and the horizontal row gap.
+  if (cols >= 4 && hGutters.length >= 1) {
+    const g1 = vGutters[0];
+    const gMid = vGutters[Math.floor((vGutters.length - 1) / 2)];
+    const gLast = vGutters[vGutters.length - 1];
+    const midY = hGutters[0];
+    return [
+      [g1, entryTop],
+      [g1, midY],
+      [gMid, midY],
+      [gMid, topGutter],
+      [gLast, topGutter],
+      [gLast, exitY],
+    ];
+  }
+
+  // 2-column (4-row) mobile/tablet layout: zig-zag through the horizontal gaps
+  // between rows and down the center vertical gutter.
+  if (vGutters.length >= 1 && hGutters.length >= 1) {
+    const centerX = vGutters[0];
+    const pts: Point[] = [[centerX, entryTop]];
+    hGutters.forEach((gy, idx) => {
+      const edgeX = idx % 2 === 0 ? rightEdge : leftEdge;
+      pts.push([centerX, gy], [edgeX, gy]);
+      if (idx + 1 < hGutters.length) {
+        pts.push([edgeX, hGutters[idx + 1]], [centerX, hGutters[idx + 1]]);
+      } else {
+        pts.push([edgeX, exitY]);
+      }
+    });
+    return pts;
+  }
+
+  return [
+    [rightEdge, entryTop],
+    [rightEdge, exitY],
+  ];
+}
+
+/**
+ * Builds one continuous orthogonal drafting path through the sheet:
+ * name -> weaving between the Photos -> down into Work today-line -> around the Helvety logo.
+ */
+function buildRoute(
+  svg: SVGSVGElement,
+  sheet: HTMLElement
+): ScrollRoute | null {
+  const nameEl = sheet.querySelector('[data-slot="name-line"]');
+  const privateEl = sheet.querySelector("#private");
+  const workEl = sheet.querySelector("#work");
+  const freeTimeEl = sheet.querySelector("#free-time");
+  const photosEl = sheet.querySelector('[aria-label="Photos"]');
+  const logoEl = sheet.querySelector('[data-slot="helvety-logo"]');
+  const todayEl =
+    sheet.querySelector('[data-slot="today-anchor"]') ??
+    [...sheet.querySelectorAll('[data-slot="today-line"]')].find(
+      (el) => el.getClientRects().length > 0
+    );
+
+  if (
+    !nameEl ||
+    !privateEl ||
+    !workEl ||
+    !freeTimeEl ||
+    !photosEl ||
+    !logoEl ||
+    !todayEl
+  ) {
+    return null;
+  }
+
   const origin = svg.getBoundingClientRect();
-  const find = (selector: string) =>
-    sheet.querySelector(selector)!.getBoundingClientRect();
   const snap = ([x, y]: Point): Point => [
     Math.round(x - origin.left) + 0.5,
     Math.round(y - origin.top) + 0.5,
   ];
 
   const isPhone = !window.matchMedia("(min-width: 48rem)").matches;
-  const name = find('[data-slot="name-line"]');
-  // Lines sit on the first pixel after a box, except at the edge of the screen.
   const toEdge = (x: number) => (isPhone ? x - 1 : x);
-  const right = toEdge(origin.right);
+
+  const name = nameEl.getBoundingClientRect();
+  const priv = privateEl.getBoundingClientRect();
+  const work = workEl.getBoundingClientRect();
+  const freeTime = freeTimeEl.getBoundingClientRect();
+  const photos = photosEl.getBoundingClientRect();
+  const logo = logoEl.getBoundingClientRect();
+  const today = todayEl.getBoundingClientRect();
+
   const nameX = name.right;
-  const headerY = find("#private").top;
-  const forkX = isPhone ? right : find('[aria-label="Photos"]').left;
-  const forkY = find("#work").top;
+  const photosLeft = photos.left;
+  const photosRight = toEdge(photos.right);
+  const photosTop = isPhone ? photos.top : priv.top;
+  const todayX = today.left;
+  const logoLeft = logo.left;
+  const logoRight = toEdge(logo.right);
+  const logoBottom = logo.bottom - 1;
 
-  const trunk: Point[] = [
-    [nameX, name.top],
-    [nameX, headerY],
-    [forkX, headerY],
-    [forkX, forkY],
+  // Segment 1: Name -> top-left of Photos gallery
+  const toPhotoStart: Point[] = isPhone
+    ? [
+        [nameX, name.top],
+        [nameX, priv.top],
+        [photosLeft, priv.top],
+        [photosLeft, photosTop],
+      ]
+    : [
+        [nameX, name.top],
+        [nameX, priv.top],
+        [photosLeft, priv.top],
+      ];
+
+  // Segment 2: Weave through the gutters between the photos down to Work
+  const photoWeave = buildPhotoWeave(
+    photosEl,
+    photosTop,
+    work.top,
+    photosLeft,
+    photosRight
+  );
+  const toPhotoEnd: Point[] = [...toPhotoStart, ...photoWeave];
+
+  // Segment 3: Across Work top -> today-line
+  const toWork: Point[] = [...toPhotoEnd, [todayX, work.top]];
+
+  // Segment 4: Down through Work today-line to the bottom of Work
+  const toWorkEnd: Point[] = [...toWork, [todayX, freeTime.top]];
+
+  // Segment 5: Across Free time top -> Helvety logo
+  const toHelvetyStart: Point[] = [
+    ...toWorkEnd,
+    [logoLeft, freeTime.top],
+    [logoLeft, logo.top],
   ];
-  let branch: Point[];
-  let endLength: number;
-  let waitAt = trunk;
 
-  if (target === "chart") {
-    const isLarge = window.matchMedia("(min-width: 64rem)").matches;
-    const lines = [...sheet.querySelectorAll('[data-slot="today-line"]')]
-      .filter((line) => line.getClientRects().length > 0)
-      .map((line) => line.getBoundingClientRect());
-    const first = lines[0];
-    const last = lines[isLarge ? lines.length - 1 : 0];
-    branch = [
-      [first.left, forkY],
-      [first.left, last.bottom],
-    ];
-    endLength = last.bottom - first.top;
-  } else {
-    const logo = find('[data-slot="helvety-logo"]');
-    const logoRight = toEdge(logo.right);
-    const logoBottom = logo.bottom - 1;
-    const way: Point[] = [
-      [right, forkY],
-      [right, logo.top],
-    ];
-    // Once around the logo, clockwise from the corner where it arrives.
-    const corners: Point[] = [
-      [logoRight, logo.top],
-      [logoRight, logoBottom],
-      [logo.left, logoBottom],
-      [logo.left, logo.top],
-    ];
-    branch = [...way, ...corners, corners[0]];
-    endLength = 2 * (logoRight - logo.left + logo.height - 1);
-    waitAt = [...trunk, ...way];
-  }
+  // Segment 6: Trace clockwise around the Helvety logo frame
+  const allPoints: Point[] = [
+    ...toHelvetyStart,
+    [logoRight, logo.top],
+    [logoRight, logoBottom],
+    [logoLeft, logoBottom],
+    [logoLeft, logo.top],
+  ];
 
-  const points = [...trunk, ...branch].map(snap);
-  const total = getLength(points);
-  const fork = getLength(trunk.map(snap));
-  const wait = getLength(waitAt.map(snap));
-  const route: Route = {
-    path: `M${points.map((point) => point.join(" ")).join("L")}`,
-    // The first and last stop cover the lines it takes over from and becomes.
-    stops: {
-      name: [0, name.height],
-      fork: [fork - WAITING_LENGTH, fork],
-      wait: [wait - WAITING_LENGTH, wait],
-      end: [total - endLength, total],
-    },
-  };
-  return route;
-}
+  const snappedAll = allPoints.map(snap);
+  const total = getLength(snappedAll);
 
-function toDash([from, to]: Lit) {
   return {
-    strokeDasharray: `${to - from} 99999`,
-    strokeDashoffset: `${-from}`,
+    path: `M${snappedAll.map((point) => point.join(" ")).join("L")}`,
+    total,
+    startLength: getLength(toPhotoStart.map(snap)),
+    workStartLength: getLength(toPhotoEnd.map(snap)),
+    workEndLength: getLength(toWorkEnd.map(snap)),
+    helvetyStartLength: getLength(toHelvetyStart.map(snap)),
   };
-}
-
-/** Resolves once the element has been in view. */
-function watch(element: Element, threshold: number) {
-  const state = { inView: false, seen: Promise.resolve(), stop: () => {} };
-  state.seen = new Promise((resolve) => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        state.inView = true;
-        observer.disconnect();
-        resolve();
-      },
-      { threshold }
-    );
-    observer.observe(element);
-    state.stop = () => observer.disconnect();
-  });
-  return state;
 }
 
 /**
- * Carries the line that fills in the name over to the work timeline and to
- * Helvety, which start to play when it arrives.
+ * Scroll-reactive orange drafting trace with an organic, spicy pulsing nib:
+ * - Sweeps across the Photos gallery so scrolling reveals all 8 photos
+ * - Triggers the Work timeline when it arrives
+ * - Wraps around the Helvety logo at the bottom, filling it from monochrome outline to color
  */
 export function Signal() {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -170,244 +259,296 @@ export function Signal() {
     const svg = svgRef.current;
     const sheet = svg?.parentElement;
     const timeline = sheet?.querySelector("[data-timeline]");
-    const helvety = sheet?.querySelector('[data-slot="helvety-logo"]');
-    const name = sheet?.querySelector('[data-slot="name-line"]');
-    if (!svg || !sheet || !timeline || !helvety || !name) return;
+    const helvety = sheet?.querySelector<HTMLElement>(
+      '[data-slot="helvety-logo"]'
+    );
+    if (!svg || !sheet || !timeline || !helvety) return;
 
-    const play = (element: Element) => element.setAttribute("data-playing", "");
+    const trail = svg.querySelector<SVGPathElement>('[data-target="trail"]');
+    const head = svg.querySelector<SVGPathElement>('[data-target="head"]');
+    const nibGroup = svg.querySelector<SVGGElement>(
+      '[data-target="nib-group"]'
+    );
+    const nibCore = svg.querySelector<SVGCircleElement>('[data-target="nib"]');
+    const ringA = svg.querySelector<SVGPathElement>('[data-target="ring-a"]');
+    const ringB = svg.querySelector<SVGPathElement>('[data-target="ring-b"]');
+    const sparks = [
+      ...svg.querySelectorAll<SVGPathElement>('[data-target="spark"]'),
+    ];
+    if (!trail || !head || !nibGroup || !nibCore || !ringA || !ringB) return;
+
+    const play = (element: Element) => {
+      if (!element.hasAttribute("data-playing")) {
+        element.setAttribute("data-playing", "");
+      }
+    };
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       play(timeline);
       play(helvety);
+      helvety.style.setProperty("--fill", "1");
       return;
     }
 
-    let stopped = false;
-    const paths: Record<Target, SVGPathElement> = {
-      chart: svg.querySelector('[data-target="chart"]')!,
-      helvety: svg.querySelector('[data-target="helvety"]')!,
-    };
-    const views = { chart: watch(timeline, 0.3), helvety: watch(helvety, 0.3) };
-    // Jumping to the end of the page may skip the chart.
-    const started = Promise.race([views.chart.seen, views.helvety.seen]);
-    const isNameVisible = () => name.getBoundingClientRect().bottom > 0;
+    let route = buildRoute(svg, sheet);
+    let current = 0;
+    let target = 0;
+    let rafId = 0;
+    let nibVisible = false;
+    let pulseTimer = 0;
+    let doubleTapTimer = 0;
+    let lastScrollBurst = 0;
 
-    const arrived = new Set<Target>();
-    const waiting = new Map<Target, Stop>();
-    // Keeps waiting signals on the lines when they move.
-    const settle = () => {
-      for (const [target, stop] of waiting) {
-        const { path, stops } = getRoute(svg, sheet, target);
-        paths[target].setAttribute("d", path);
-        paths[target].animate([toDash(stops[stop]), toDash(stops[stop])], {
-          duration: 0,
-          fill: "forwards",
-        });
+    /** Fires a spicy organic pulse ring + randomized ink-spark flecks from the nib. */
+    const fireSpicyPulse = (intensity = 1) => {
+      if (!nibVisible || document.hidden) return;
+
+      const scaleMax = (1.9 + Math.random() * 1.4) * intensity;
+      const rot = (Math.random() - 0.5) * 70;
+      const duration = Math.round(520 + Math.random() * 420);
+
+      ringA.animate(
+        [
+          {
+            opacity: 0.9,
+            transform: `scale(0.55) rotate(${rot}deg)`,
+          },
+          {
+            opacity: 0,
+            transform: `scale(${scaleMax}) rotate(${rot + 24}deg)`,
+          },
+        ],
+        { duration, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+      );
+
+      if (Math.random() > 0.38) {
+        ringB.animate(
+          [
+            {
+              opacity: 0.65,
+              transform: `scale(0.45) rotate(${-rot}deg)`,
+            },
+            {
+              opacity: 0,
+              transform: `scale(${scaleMax * 1.35}) rotate(${-rot - 35}deg)`,
+            },
+          ],
+          {
+            duration: duration + 180,
+            delay: 95,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          }
+        );
+      }
+
+      nibCore.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: `scale(${1.35 + Math.random() * 0.45})`, offset: 0.28 },
+          { transform: "scale(0.88)", offset: 0.65 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 360, easing: "ease-out" }
+      );
+
+      const count = Math.min(
+        sparks.length,
+        Math.max(2, Math.round((2 + Math.random() * 2.5) * intensity))
+      );
+      for (let i = 0; i < count; i++) {
+        const spark =
+          sparks[
+            (i + Math.floor(Math.random() * sparks.length)) % sparks.length
+          ];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = (10 + Math.random() * 14) * intensity;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        const spin = (Math.random() - 0.5) * 160;
+        const sparkDur = Math.round(320 + Math.random() * 340);
+
+        spark.animate(
+          [
+            {
+              opacity: 0.95,
+              transform: "translate(0px, 0px) scale(0.7) rotate(0deg)",
+            },
+            {
+              opacity: 0.85,
+              transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(1.15) rotate(${spin * 0.5}deg)`,
+              offset: 0.35,
+            },
+            {
+              opacity: 0,
+              transform: `translate(${dx}px, ${dy}px) scale(0.3) rotate(${spin}deg)`,
+            },
+          ],
+          { duration: sparkDur, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
       }
     };
-    window.addEventListener("resize", settle);
 
-    let forkTimer: number | undefined;
-    const move = async (target: Target, via: Stop[], onFork?: () => void) => {
-      const { path, stops } = getRoute(svg, sheet, target);
-      const lits = via.map((stop) => stops[stop]);
-      // Depends on the distance only, so both signals share the way to the fork.
-      const times = [0];
-      lits.slice(1).forEach((lit, index) => {
-        const time = Math.min(
-          1800,
-          Math.max(500, (lit[1] - lits[index][1]) * 1.4)
-        );
-        times.push(times[index] + time);
-      });
-      const total = times[times.length - 1];
-      const duration = onFork ? Math.min(total, REFRESH_MOVE) : total;
-      const easings = via.length > 2 ? [EASE_IN, EASE_OUT] : [EASE_IN_OUT];
+    const scheduleRandomPulse = () => {
+      const wait = 950 + Math.random() * 1900;
+      pulseTimer = window.setTimeout(() => {
+        fireSpicyPulse(0.9 + Math.random() * 0.35);
+        if (Math.random() < 0.3) {
+          doubleTapTimer = window.setTimeout(
+            () => {
+              fireSpicyPulse(0.75);
+            },
+            210 + Math.random() * 110
+          );
+        }
+        scheduleRandomPulse();
+      }, wait);
+    };
 
-      paths[target].setAttribute("d", path);
-      paths[target].style.transition = "";
-      paths[target].style.opacity = "1";
-      if (onFork) {
-        forkTimer = window.setTimeout(
-          onFork,
-          (times[via.indexOf("fork")] / total) * duration
-        );
+    const applyPath = () => {
+      route = buildRoute(svg, sheet);
+      if (!route) return;
+      trail.setAttribute("d", route.path);
+      head.setAttribute("d", route.path);
+    };
+
+    const getScrollTarget = () => {
+      if (!route) return 0;
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      if (maxScroll <= 16) return route.total;
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      return route.startLength + progress * (route.total - route.startLength);
+    };
+
+    const draw = (length: number) => {
+      if (!route || route.total <= 0) return;
+      const clamped = Math.min(route.total, Math.max(0, length));
+
+      // Persistent faint orange trail from 0 -> clamped
+      trail.style.strokeDasharray = `${clamped} ${route.total + 100}`;
+      trail.style.strokeDashoffset = "0";
+      trail.style.opacity = clamped > 1 ? "0.35" : "0";
+
+      // Bright leading orange stroke ending at clamped
+      const headStart = Math.max(0, clamped - HEAD_LENGTH);
+      const headLen = clamped - headStart;
+      head.style.strokeDasharray = `${headLen} ${route.total + 100}`;
+      head.style.strokeDashoffset = `${-headStart}`;
+      head.style.opacity = headLen > 1 ? "1" : "0";
+
+      // Moving pen-nib group at the tip
+      try {
+        const pt = head.getPointAtLength(clamped);
+        nibGroup.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+        nibVisible = clamped > 1;
+        nibGroup.style.opacity = nibVisible ? "1" : "0";
+      } catch {
+        nibVisible = false;
+        nibGroup.style.opacity = "0";
       }
-      await paths[target].animate(
-        lits.map((lit, index) => ({
-          ...toDash(lit),
-          offset: times[index] / total,
-          easing: easings[index] ?? "linear",
-        })),
-        { duration, fill: "forwards" }
-      ).finished;
-    };
 
-    const wait = async (target: Target, stop: Stop, until: Promise<void>) => {
-      waiting.set(target, stop);
-      // The window may have changed while the signal was still moving.
-      settle();
-      await until;
-      waiting.delete(target);
-    };
-
-    const arrive = (target: Target, element: Element) => {
-      if (stopped) return;
-      play(element);
-      arrived.add(target);
-      // The frame lingers around the logo while it fills in.
-      if (target === "helvety") paths[target].style.transition = "opacity 1s";
-      paths[target].style.opacity = "0";
-    };
-
-    let timer: number | undefined;
-    const pause = (time: number) =>
-      new Promise<void>((resolve) => {
-        timer = window.setTimeout(resolve, time);
-      });
-
-    const isDrawing = () =>
-      timeline
-        .getAnimations({ subtree: true })
-        .some(
-          (animation) =>
+      // 1. Scrub the Work timeline sweep directly with scroll progress
+      const workSpan = Math.max(1, route.workEndLength - route.workStartLength);
+      const workProgress = Math.min(
+        1,
+        Math.max(0, (clamped - route.workStartLength) / workSpan)
+      );
+      if (workProgress > 0.01) {
+        play(timeline);
+      }
+      if (!timeline.hasAttribute("data-replaying")) {
+        const sweepMs =
+          Number.parseFloat(
+            getComputedStyle(timeline).getPropertyValue("--sweep")
+          ) || 1400;
+        const targetTime = workProgress * sweepMs;
+        for (const animation of timeline.getAnimations({ subtree: true })) {
+          if (
             animation instanceof CSSAnimation &&
-            animation.animationName === "sweep-line" &&
-            animation.playState === "running"
-        );
+            animation.animationName.startsWith("sweep") &&
+            animation.animationName !== "sweep-pulse"
+          ) {
+            animation.pause();
+            animation.currentTime = targetTime;
+          }
+        }
+      }
 
-    const refresh = async () => {
-      const targets = [...arrived];
-      // Nothing to do for a signal that is on its first way to the end.
-      if (targets.length === 0 && !waiting.has("chart")) return;
-      await refreshName(sheet);
-      if (stopped) return;
-      // The signal just ran down the edge of the photos.
-      const onFork = () => refreshPhotos(sheet);
-      if (targets.length === 0) {
-        // Still at the top of the page, so it goes back to where it waits.
-        if (!waiting.has("chart")) return;
-        await Promise.all([
-          refreshFacts(sheet),
-          move("chart", ["name", "fork"], onFork),
-        ]);
+      // 2. Helvety logo scroll-driven color fill: monochrome outline -> fully filled at the bottom
+      const fillStart = Math.min(route.helvetyStartLength, route.total * 0.76);
+      const fillSpan = Math.max(1, route.total - fillStart);
+      const helvetyFill = Math.min(
+        1,
+        Math.max(0, (clamped - fillStart) / fillSpan)
+      );
+      helvety.style.setProperty("--fill", helvetyFill.toFixed(4));
+      if (helvetyFill > 0.02) {
+        play(helvety);
+      }
+    };
+
+    const tick = () => {
+      rafId = 0;
+      const diff = target - current;
+      if (Math.abs(diff) < 0.75) {
+        current = target;
+        draw(current);
         return;
       }
-      await Promise.all([
-        refreshFacts(sheet),
-        ...targets.map(async (target, index) => {
-          const onlyOnce = index === 0 ? onFork : () => {};
-          if (target === "chart") {
-            // Ends as the line of today, which goes on pulsing.
-            await move(target, ["name", "fork", "end"], onlyOnce);
-            arrive(target, timeline);
-          } else {
-            await Promise.all([
-              clearLogo(helvety),
-              move(target, ["name", "fork", "end"], onlyOnce),
-            ]);
-            arrive(target, helvety);
-            await fillLogo(helvety);
-          }
-        }),
-      ]);
+      current += diff * 0.14;
+      draw(current);
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    const repeat = async () => {
-      let start = performance.now();
-      while (!stopped) {
-        const rest = start + REFRESH_INTERVAL - performance.now();
-        await pause(Math.max(REFRESH_REST, rest));
-        if (stopped) return;
-        const wasDrawing = isDrawing();
-        // Lets the timeline finish first, also when it is replayed.
-        while (isDrawing()) await pause(REFRESH_REST);
-        start = performance.now();
-        if (wasDrawing || document.hidden) continue;
-        await refresh().catch(() => {});
-        // Whatever happened, the logo should not stay empty.
-        cancelRefresh(sheet);
+    const schedule = () => {
+      target = getScrollTarget();
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    const run = async () => {
-      const filled = Promise.all(
-        name.getAnimations().map((animation) => animation.finished)
-      );
-      // Whoever is already past the name does not have to wait for it.
-      await Promise.race([
-        filled,
-        started.then(() => (isNameVisible() ? filled : undefined)),
-      ]);
-      if (stopped) return;
+    applyPath();
+    const initTimer = window.setTimeout(() => {
+      applyPath();
+      schedule();
+      scheduleRandomPulse();
+    }, 350);
 
-      const fromName = isNameVisible();
-      const isStarted = views.chart.inView || views.helvety.inView;
-
-      let onFork = () => {};
-      const reachedFork = new Promise<void>((resolve) => {
-        onFork = resolve;
-      });
-
-      const toChart = async () => {
-        if (fromName && isStarted) {
-          await move("chart", ["name", "fork", "end"]);
-        } else {
-          // The fork is also where it waits.
-          if (fromName) await move("chart", ["name", "fork"]);
-          onFork();
-          if (stopped) return;
-          await wait("chart", "wait", started);
-          if (stopped) return;
-          await move("chart", ["wait", "end"]);
-        }
-        arrive("chart", timeline);
-      };
-
-      const toHelvety = async () => {
-        let from: Stop[] = fromName ? ["name", "fork"] : ["fork"];
-        // Stays one signal until the split can be seen.
-        if (!isStarted) {
-          await started;
-          // Leaves together with the other one, which may still be on its way.
-          await reachedFork;
-          if (stopped) return;
-          from = ["fork"];
-        }
-        if (views.helvety.inView) {
-          await move("helvety", [...from, "end"]);
-        } else {
-          await move("helvety", [...from, "wait"]);
-          if (stopped) return;
-          await wait("helvety", "wait", views.helvety.seen);
-          if (stopped) return;
-          await move("helvety", ["wait", "end"]);
-        }
-        arrive("helvety", helvety);
-      };
-      const both = [toChart(), toHelvety()];
-      // Does not need both of them, or any while the signal waits at the fork.
-      Promise.race([...both, reachedFork]).then(repeat, () => {});
-      await Promise.all(both);
+    const onScroll = () => {
+      schedule();
+      const now = performance.now();
+      if (now - lastScrollBurst > 240) {
+        lastScrollBurst = now;
+        fireSpicyPulse(1.15);
+      }
     };
-    // Animations that get canceled reject, both ends should still show then.
-    run().catch(() => {
-      arrive("chart", timeline);
-      arrive("helvety", helvety);
+
+    const onResize = () => {
+      applyPath();
+      target = getScrollTarget();
+      current = target;
+      draw(current);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+
+    const resizeObserver = new ResizeObserver(() => {
+      applyPath();
+      schedule();
     });
+    resizeObserver.observe(sheet);
 
     return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-      window.clearTimeout(forkTimer);
-      cancelRefresh(sheet);
-      window.removeEventListener("resize", settle);
-      views.chart.stop();
-      views.helvety.stop();
-      for (const path of Object.values(paths)) {
-        path.getAnimations().forEach((animation) => animation.cancel());
-        path.style.transition = "";
-        path.style.opacity = "0";
-      }
+      window.clearTimeout(initTimer);
+      window.clearTimeout(pulseTimer);
+      window.clearTimeout(doubleTapTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      resizeObserver.disconnect();
     };
   }, []);
 
@@ -418,16 +559,62 @@ export function Signal() {
       data-slot="signal"
       className="pointer-events-none absolute inset-0 z-3 size-full overflow-visible"
     >
-      {(["helvety", "chart"] as const).map((target) => (
+      <path
+        data-target="trail"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="1.25"
+        shapeRendering="crispEdges"
+        style={{ opacity: 0 }}
+      />
+      <path
+        data-target="head"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="2"
+        shapeRendering="crispEdges"
+        style={{ opacity: 0 }}
+      />
+
+      {/* Spicy pulsing pen-nib tip with hand-drawn rings & ink sparks */}
+      <g data-target="nib-group" style={{ opacity: 0 }}>
+        {/* Slightly imperfect hand-drawn pulse ring A */}
         <path
-          key={target}
-          data-target={target}
+          data-target="ring-a"
+          d="M-5.5 -0.6 C-5.8 -4.2 -1.8 -6.2 1.6 -5.4 C5.2 -4.6 6.4 -1.0 5.4 2.2 C4.4 5.4 0.4 6.2 -2.8 4.8 C-5.0 3.8 -5.2 1.4 -5.5 -0.6 Z"
           fill="none"
           stroke="var(--accent)"
-          shapeRendering="crispEdges"
+          strokeWidth="1.15"
+          strokeLinecap="round"
           style={{ opacity: 0 }}
         />
-      ))}
+        {/* Secondary echo ring B */}
+        <path
+          data-target="ring-b"
+          d="M-4.6 0.4 C-4.2 -3.4 -0.6 -5.0 2.6 -4.0 C5.4 -3.1 5.6 1.2 3.8 3.8 C2.0 6.0 -2.4 5.4 -4.0 2.8 Z"
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="0.85"
+          strokeDasharray="3 2.5"
+          strokeLinecap="round"
+          style={{ opacity: 0 }}
+        />
+        {/* Pool of tiny hand-sketched ink sparks */}
+        {SPARK_SHAPES.map((d, index) => (
+          <path
+            key={index}
+            data-target="spark"
+            d={d}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            style={{ opacity: 0 }}
+          />
+        ))}
+        {/* Core orange pen nib */}
+        <circle data-target="nib" r="3.2" fill="var(--accent)" />
+      </g>
     </svg>
   );
 }
