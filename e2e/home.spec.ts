@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  BRAND_COLOR,
+  COLORS,
   getEmployerDescription,
   JOB_TITLE,
   SITE_URL,
@@ -12,7 +12,7 @@ import {
   EMPLOYER,
   EXTERNAL_LINKS,
   expectHomeIdentity,
-  getPhotoStage,
+  getPhotos,
 } from "./helpers";
 
 test.describe("home page", () => {
@@ -24,34 +24,61 @@ test.describe("home page", () => {
     await expectHomeIdentity(page);
 
     await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("banner")).toContainText(
+      "Nicknames: Cämi and Cäspi for Caspar, Lili for Camille"
+    );
     await expect(page.getByRole("main")).toBeVisible();
 
-    const timeline = page.getByRole("region", { name: "Timeline" });
-    await expect(timeline).toContainText(/Born in 1991 \(\d+\)/);
-    await expect(timeline).toContainText(/One dog \(\d+\)/);
-    await expect(timeline).toContainText("Married in 2022");
-    await expect(timeline).toContainText(/One daughter \(\d+\)/);
+    const about = page.getByRole("region", { name: "About me" });
+    await expect(about).toContainText(/Born in 1991 \(\d+\)/);
+    await expect(about).toContainText("Married in 2022");
+    await expect(about).toContainText(/One daughter \(\d+\)/);
+    await expect(about).toContainText(/One dog \(\d+\)/);
+    await expect(about).toContainText("Living in Basel");
+    await expect(about).toContainText(`Working at the ${EMPLOYER}`);
 
-    const employers = timeline
-      .getByRole("list", { name: "Work experience" })
-      .getByRole("listitem");
-    await expect(employers).toHaveCount(4);
-    await expect(employers.first()).toContainText("Kilchenmann AG");
-    await expect(employers.first()).toContainText("Oct 2015 to Dec 2016");
-    await expect(employers.first()).toContainText("Jan 2017 to Oct 2020");
-    await expect(employers.last()).toContainText(EMPLOYER);
-    await expect(employers.last()).toContainText("Aug 2026 to today");
+    const companies = page
+      .getByRole("region", { name: "Experience" })
+      .locator("ol > li");
+    await expect(companies).toHaveCount(5);
+    await expect(companies.first()).toContainText("before 2015-10");
+    await expect(companies.first()).toContainText("Studies");
 
-    const work = page.getByRole("region", { name: "Work" });
-    await expect(work).toContainText(EMPLOYER);
-    await expect(work).toContainText("live in Basel.");
-    await expect(work).toContainText("Helvety");
+    // Jobs at the same company share a row with the total and their own dates.
+    const kilchenmann = companies.nth(1);
+    await expect(kilchenmann).toContainText("Kilchenmann AG");
+    await expect(kilchenmann).toContainText("2015-10 to 2020-10");
+    await expect(kilchenmann).toContainText("5y 1m");
+    const jobs = kilchenmann.getByRole("listitem");
+    await expect(jobs).toHaveCount(2);
+    await expect(jobs.first()).toContainText("2015-10 to 2016-12");
+    await expect(jobs.first()).toContainText("1y 3m");
 
-    const stage = getPhotoStage(page);
+    await expect(companies.last()).toContainText(EMPLOYER);
+    await expect(companies.last()).toContainText("2026-08 to now");
+
+    // The tags keep the jobs and the private startup apart.
     await expect(
-      stage.getByRole("img", { name: "Caspar Camille Rubin" }).first()
+      page.getByRole("region", { name: "Experience" })
+    ).toContainText("Employment");
+    const helvety = page.getByRole("region", { name: "Helvety" });
+    await expect(helvety).toContainText("Private startup");
+    await expect(helvety).toContainText("Free time");
+    await expect(
+      helvety.getByRole("img", { name: "Helvety logo" })
     ).toBeVisible();
-    await expect(page.getByText(/Photo \d+ \/ 8/).first()).toBeVisible();
+    await expect(
+      helvety.getByRole("link", { name: "Screen Tools" })
+    ).toHaveAttribute(
+      "href",
+      "https://helvety.com/solutions/helvety-screen-tools"
+    );
+
+    const photos = getPhotos(page);
+    await expect(
+      photos.getByRole("img", { name: "Caspar Camille Rubin" })
+    ).toBeVisible();
+    await expect(photos).toContainText("Photo 1 / 8");
   });
 
   test("hydrates without console or page errors", async ({ page }) => {
@@ -69,17 +96,6 @@ test.describe("home page", () => {
     await page.waitForLoadState("networkidle");
 
     expect(errors).toEqual([]);
-  });
-
-  test("navbar links home and exposes theme control", async ({ page }) => {
-    await expect(
-      page.getByRole("banner").getByRole("link", { name: /Caspar/i })
-    ).toHaveAttribute("href", "/");
-    await expect(
-      page.getByRole("button", {
-        name: /Switch to (light|dark) theme|Switch theme/,
-      })
-    ).toBeVisible();
   });
 
   test("external profile links use correct destinations", async ({ page }) => {
@@ -151,10 +167,12 @@ test.describe("home page", () => {
       "href",
       SITE_URL
     );
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
-      "content",
-      BRAND_COLOR
-    );
+    await expect(
+      page.locator('meta[name="theme-color"][media*="light"]')
+    ).toHaveAttribute("content", COLORS.paper);
+    await expect(
+      page.locator('meta[name="theme-color"][media*="dark"]')
+    ).toHaveAttribute("content", COLORS.ink);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
       new RegExp(JOB_TITLE, "i")

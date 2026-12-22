@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EMAIL_ADDRESS, EMPLOYER, getPhotoStage } from "./helpers";
+import { EMAIL_ADDRESS, getPhotos } from "./helpers";
 
 test.describe("interactive UI", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -27,7 +27,7 @@ test.describe("interactive UI", () => {
   test("theme toggle switches between light and dark", async ({ page }) => {
     const html = page.locator("html");
     const toggle = page.getByRole("button", {
-      name: /Switch to (light|dark) theme|Switch theme/,
+      name: "Switch theme",
     });
 
     await expect(toggle).toBeVisible();
@@ -60,74 +60,149 @@ test.describe("interactive UI", () => {
   test("photos advance with the next control and wrap around", async ({
     page,
   }) => {
-    const stage = getPhotoStage(page);
-    await expect(stage).toContainText("1 / 8");
+    const photos = getPhotos(page);
+    await expect(photos).toContainText("1 / 8");
 
-    await stage.getByRole("button", { name: "Next photo" }).click();
-    await expect(stage).toContainText("2 / 8");
+    await photos.getByRole("button", { name: "Next photo" }).click();
+    await expect(photos).toContainText("2 / 8");
 
-    await stage.getByRole("button", { name: "Previous photo" }).click();
-    await stage.getByRole("button", { name: "Previous photo" }).click();
-    await expect(stage).toContainText("8 / 8");
+    await photos.getByRole("button", { name: "Previous photo" }).click();
+    await photos.getByRole("button", { name: "Previous photo" }).click();
+    await expect(photos).toContainText("8 / 8");
   });
 
-  test("photos advance on their own until paused", async ({ page }) => {
-    const stage = getPhotoStage(page);
-    await expect(stage).toContainText("2 / 8", { timeout: 9000 });
+  test("work timeline plays in view and replays", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const work = page.getByRole("region", { name: "Experience" });
+    const timeline = work.locator("[data-timeline]");
+    const getProgress = () =>
+      timeline
+        .locator(".sweep-line")
+        .first()
+        .evaluate((line) => Number(line.getAnimations()[0].currentTime));
 
-    await stage.getByRole("button", { name: "Pause animation" }).click();
-    await page.waitForTimeout(7500);
-    await expect(stage).toContainText("2 / 8");
+    await work.getByRole("listitem").last().scrollIntoViewIfNeeded();
+    await expect(timeline).toHaveAttribute("data-playing");
+    await expect.poll(getProgress).toBeGreaterThan(1000);
+
+    await work.getByRole("button", { name: "Replay timeline" }).click();
+    expect(await getProgress()).toBeLessThan(1000);
   });
 
-  test("photos stay still with reduced motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  test("signal splits to start the timeline and Helvety", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/");
+    const signal = page.locator('[data-slot="signal"]');
+    const toChart = signal.locator('[data-target="chart"]');
+    const toHelvety = signal.locator('[data-target="helvety"]');
+    const timeline = page.locator("[data-timeline]");
+    const helvety = page.locator('[data-slot="helvety-logo"]');
 
-    const stage = getPhotoStage(page);
-    await page.waitForTimeout(7500);
-    await expect(stage).toContainText("1 / 8");
-    await expect(
-      stage.getByRole("button", { name: "Pause animation" })
-    ).toHaveCount(0);
+    // Arrives next to the photo and waits there until the chart is in view.
+    await expect(toChart).toHaveCSS("opacity", "1");
+    await page.waitForTimeout(1500);
+    await expect(toChart).toHaveCSS("opacity", "1");
+    await expect(toHelvety).toHaveCSS("opacity", "0");
+    await expect(timeline).not.toHaveAttribute("data-playing");
 
-    await stage.getByRole("button", { name: "Next photo" }).click();
-    await expect(stage).toContainText("2 / 8");
+    await timeline.getByRole("listitem").last().scrollIntoViewIfNeeded();
+    await expect(toHelvety).toHaveCSS("opacity", "1");
+    await expect(timeline).toHaveAttribute("data-playing");
+    await expect(toChart).toHaveCSS("opacity", "0");
+    await expect(helvety).not.toHaveAttribute("data-playing");
+
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await expect(helvety).toHaveAttribute("data-playing");
+    await expect(toHelvety).toHaveCSS("opacity", "0");
   });
 
-  test("color control reports its state", async ({ page }) => {
-    const color = getPhotoStage(page).getByRole("button", {
-      name: "Show photos in color",
-    });
-    await expect(color).toHaveAttribute("aria-pressed", "false");
-    await color.click();
-    await expect(color).toHaveAttribute("aria-pressed", "true");
+  test("wide screens show Helvety next to the timeline", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1000 });
+    await page.goto("/");
+    const timeline = page.locator("[data-timeline]");
+    const helvety = page.getByRole("region", { name: "Helvety" });
+    const timelineBox = (await timeline.boundingBox())!;
+    const helvetyBox = (await helvety.boundingBox())!;
+    expect(helvetyBox.x).toBeGreaterThanOrEqual(
+      timelineBox.x + timelineBox.width - 1
+    );
+    expect(helvetyBox.y).toBeLessThan(timelineBox.y);
+
+    // Both are in view, so the signal reaches them without scrolling.
+    await expect(timeline).toHaveAttribute("data-playing");
+    await expect(page.locator('[data-slot="helvety-logo"]')).toHaveAttribute(
+      "data-playing"
+    );
   });
 
-  test("photo slice sort scrambles, swaps slices, and exits cleanly", async ({
+  test("all columns line up with the letters of the name", async ({ page }) => {
+    for (const width of [768, 1024, 1280, 1440, 1536, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const offsets = await page.evaluate(() => {
+        const find = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        const name = find('[data-slot="name-line"]');
+        // The name has 20 letters and spaces, each fills one cell.
+        const cell = name.width / 20;
+        const lines = {
+          sheet: find('[data-slot="signal"]').left,
+          sheetEnd: find('[data-slot="signal"]').right,
+          theme: find("header button").left,
+          photos: find('[aria-label="Photos"]').left,
+          timeline: find("[data-timeline]").left,
+          helvety: find('[aria-label="Helvety"]').left,
+        };
+        return Object.entries(lines).map(([line, x]) => {
+          const cells = (x - name.left) / cell;
+          return { line, off: Math.abs(cells - Math.round(cells)) * cell };
+        });
+      });
+      for (const { line, off } of offsets) {
+        expect(off, `${line} at ${width}px`).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  test("signal comes by again after a while and redraws only the logo", async ({
     page,
   }) => {
-    const stage = getPhotoStage(page);
+    await page.clock.install();
+    await page.setViewportSize({ width: 1536, height: 1340 });
+    await page.goto("/");
+    const countRefreshes = () =>
+      page.evaluate(
+        () =>
+          document.getAnimations().filter(({ id }) => id === "refresh").length
+      );
+    const line = page.locator(".sweep-line").first();
+    const isDrawn = () =>
+      line.evaluate(
+        (element) => element.getAnimations()[0].playState === "finished"
+      );
 
-    await stage
-      .getByRole("button", { name: "Scramble photo slices to sort" })
-      .click();
+    await expect.poll(isDrawn, { timeout: 10_000 }).toBe(true);
+    expect(await countRefreshes()).toBe(0);
 
-    const slices = stage.locator('[data-slot="photo-slices"] button');
-    await expect(slices).toHaveCount(4);
-    await expect(stage).toContainText("Swaps 0");
+    await page.clock.runFor(1000);
+    await page.clock.runFor(8000);
+    await expect.poll(countRefreshes).toBeGreaterThan(0);
+    const clipPath = () =>
+      page
+        .locator(".logo-fill")
+        .evaluate((element) => getComputedStyle(element).clipPath);
+    await expect.poll(clipPath).toBe("inset(0px 0px 0px 100%)");
+    expect(await isDrawn()).toBe(true);
+    // Filled in and cleaned up at the end.
+    await expect.poll(countRefreshes, { timeout: 10_000 }).toBe(0);
+    expect(await clipPath()).toMatch(/^inset\((0(px|%) ?)+\)$/);
+  });
 
-    await slices.nth(0).click();
-    await expect(slices.nth(0)).toHaveAttribute("aria-pressed", "true");
-    await slices.nth(1).click();
+  test("lines draw once they scroll into view", async ({ page }) => {
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).not.toHaveAttribute("data-drawn");
 
-    await expect(stage).toContainText("Swaps 1");
-
-    await stage.getByRole("button", { name: "Exit photo sort" }).click();
-    await expect(stage.locator('[data-slot="photo-slices"]')).toHaveCount(0);
-    await expect(
-      stage.getByRole("button", { name: "Scramble photo slices to sort" })
-    ).toBeVisible();
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toHaveAttribute("data-drawn");
   });
 });
 
@@ -137,7 +212,9 @@ test.describe("responsive layout", () => {
     [390, 844],
     [844, 390],
     [768, 1024],
+    [1280, 800],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     test(`fits ${width}x${height} without horizontal overflow`, async ({
@@ -157,41 +234,4 @@ test.describe("responsive layout", () => {
       expect(overflow).toBe(0);
     });
   }
-
-  test("photo controls are on the first screen of a phone", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await expect(
-      page.getByRole("button", { name: "Next photo" })
-    ).toBeInViewport({ ratio: 1 });
-  });
-
-  test("timeline runs down on phones and across on wide screens", async ({
-    page,
-  }) => {
-    const jobs = page
-      .getByRole("list", { name: "Work experience" })
-      .getByRole("listitem");
-    const getTops = async () => {
-      const oldest = await jobs
-        .first()
-        .getByText("Kilchenmann AG")
-        .boundingBox();
-      const newest = await jobs.last().getByText(EMPLOYER).boundingBox();
-      return { oldest: oldest!.y, newest: newest!.y };
-    };
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await expect(jobs).toHaveCount(4);
-    const phone = await getTops();
-    expect(phone.newest).toBeLessThan(phone.oldest);
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(jobs).toHaveCount(4);
-    const desktop = await getTops();
-    expect(desktop.newest).toBeGreaterThan(desktop.oldest);
-  });
 });

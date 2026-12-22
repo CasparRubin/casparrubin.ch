@@ -17,8 +17,8 @@ export const EXTERNAL_LINKS = [
   { label: "Helvety", href: "https://helvety.com" },
 ] as const;
 
-export function getPhotoStage(page: Page) {
-  return page.locator('[data-slot="photo-stage"]');
+export function getPhotos(page: Page) {
+  return page.getByRole("region", { name: "Photos" });
 }
 
 export async function expectHomeIdentity(page: Page) {

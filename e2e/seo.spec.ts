@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  BRAND_COLOR,
+  COLORS,
   getManifestDescription,
   SITE_LAST_MODIFIED,
   SITE_URL,
@@ -56,7 +56,7 @@ test.describe("SEO and metadata routes", () => {
     expect(json.description).toBe(getManifestDescription());
     expect(json.start_url).toBe("/");
     expect(json.display).toBe("standalone");
-    expect(json.theme_color).toBe(BRAND_COLOR);
+    expect(json.theme_color).toBe(COLORS.paper);
     expect(json.icons?.[0]?.src).toBe("/icon.png");
   });
 

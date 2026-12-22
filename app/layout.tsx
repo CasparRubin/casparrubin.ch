@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Funnel_Display } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Navbar } from "@/components/navbar";
 import {
-  BRAND_COLOR,
   buildJsonLdGraph,
+  COLORS,
   getEmployerDescription,
   getKeywords,
   JOB_TITLE,
@@ -18,11 +17,14 @@ import {
 export const ensureStatic = "navigation";
 
 export const viewport: Viewport = {
-  themeColor: BRAND_COLOR,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: COLORS.paper },
+    { media: "(prefers-color-scheme: dark)", color: COLORS.ink },
+  ],
 };
 
-const fontSans = Funnel_Display({
-  variable: "--font-sans-family",
+const fontMono = JetBrains_Mono({
+  variable: "--font-mono-family",
   subsets: ["latin"],
 });
 
@@ -76,16 +78,15 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fontSans.variable} antialiased`}
+      className={`${fontMono.variable} antialiased`}
     >
-      <body className="min-h-svh selection:bg-primary selection:text-ink">
+      <body className="min-h-svh">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <Navbar />
-          <main>{children}</main>
+          {children}
         </ThemeProvider>
         <Analytics />
       </body>

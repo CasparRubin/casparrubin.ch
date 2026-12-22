@@ -1,5 +1,7 @@
 export const SITE_URL = "https://casparrubin.ch";
-export const SITE_NAME = "Caspar Camille Rubin";
+export const NAME = { first: "Caspar", middle: "Camille", last: "Rubin" };
+export const NICKNAMES = { first: ["Cämi", "Cäspi"], middle: ["Lili"] };
+export const SITE_NAME = `${NAME.first} ${NAME.middle} ${NAME.last}`;
 export const JOB_ROLES = [
   "Software Architect",
   "Process Automation Engineer",
@@ -11,12 +13,10 @@ export const EMAIL = "caspar@helvety.com";
 export const COLORS = {
   ink: "#0e1316",
   paper: "#ffffff",
-  accent: "#ff5226",
 } as const;
-export const BRAND_COLOR = COLORS.accent;
 /** ISO date updated when public site content changes. Overridable via env. */
 export const SITE_LAST_MODIFIED = "2026-12-22";
-const LOCATION = "Basel, Switzerland";
+export const HOME_CITY = "Basel";
 
 export const BIRTH = { year: 1991, month: 6, day: 18 } as const;
 export const MARRIED_YEAR = 2022;
@@ -27,17 +27,32 @@ type Month = readonly [year: number, month: number];
 
 export interface Employer {
   name: string;
-  /** Pixel letters that fill the timeline bar, see lib/initials.ts. */
-  initials: string;
   /** Oldest first. Months are inclusive, and no end means the job is current. */
   jobs: readonly { title: string; from: Month; to?: Month }[];
+}
+
+/** ISO 8601, for example 2015-10. */
+export function formatMonth([year, month]: Month): string {
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+/** Both months count, for example 2y 2m. */
+export function formatDuration(from: Month, to: Month): string {
+  const months = (to[0] - from[0]) * 12 + to[1] - from[1] + 1;
+  const parts = [
+    [Math.floor(months / 12), "y"],
+    [months % 12, "m"],
+  ] as const;
+  return parts
+    .filter(([value]) => value > 0)
+    .map(([value, unit]) => `${value}${unit}`)
+    .join(" ");
 }
 
 /** Oldest first. */
 export const EMPLOYERS: readonly Employer[] = [
   {
     name: "Kilchenmann AG",
-    initials: "K",
     jobs: [
       {
         title: "VIP Tech Support & Jr. IT Project Manager",
@@ -53,7 +68,6 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "University Hospital Basel",
-    initials: "USB",
     jobs: [
       { title: "System Engineer SharePoint", from: [2020, 11], to: [2023, 10] },
       { title: "System Engineer M365", from: [2023, 10], to: [2024, 6] },
@@ -61,7 +75,6 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "ETH Zürich",
-    initials: "ETH",
     jobs: [
       {
         title: "Software & Automation Engineer",
@@ -72,7 +85,6 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: EMPLOYER,
-    initials: "UZH",
     jobs: [{ title: "Software & Automation Engineer", from: [2026, 8] }],
   },
 ];
@@ -135,6 +147,10 @@ export function buildJsonLdGraph() {
     "@type": "Person",
     "@id": PERSON_ID,
     name: SITE_NAME,
+    givenName: NAME.first,
+    additionalName: NAME.middle,
+    familyName: NAME.last,
+    alternateName: [...NICKNAMES.first, ...NICKNAMES.middle],
     jobTitle: JOB_TITLE,
     description,
     worksFor: { "@type": "Organization", name: EMPLOYER },
@@ -144,7 +160,7 @@ export function buildJsonLdGraph() {
     knowsAbout: [...KNOWS_ABOUT],
     address: {
       "@type": "PostalAddress",
-      addressLocality: LOCATION.split(",")[0]?.trim() ?? "Basel",
+      addressLocality: HOME_CITY,
       addressCountry: "CH",
     },
   };

@@ -7,7 +7,6 @@ Personal website of Caspar Camille Rubin.
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0f172a?logo=tailwindcss&logoColor=38bdf8)](https://tailwindcss.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-2ead33?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Prettier](https://img.shields.io/badge/Prettier-1a2c34?logo=prettier&logoColor=white)](https://prettier.io/)
-[![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?logo=shadcnui&logoColor=white)](https://ui.shadcn.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript_6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 ---
@@ -52,9 +51,8 @@ open in parallel when using `test:ci`.
 
 ## Stack notes
 
-UI is scaffolded with the **shadcn/ui** CLI and **style `base-lyra`**
-(`components.json`); primitives come from **`@base-ui/react`**. Deployed with
-**Vercel** (`@vercel/analytics`).
+Plain **Tailwind CSS**, no component library. Deployed with **Vercel**
+(`@vercel/analytics`).
 
 The app runs **Next.js 16.5** with **Cache Components** and **Partial
 Prefetching** (`cacheComponents` / `partialPrefetching` in `next.config.ts`).
@@ -66,6 +64,6 @@ Dependencies track the latest stable releases. **TypeScript stays on 6.x**
 because `typescript-eslint` (used by `eslint-config-next`) does not support the
 TypeScript 7.0 API yet; bump it once TS ≥ 7.1 lint support lands.
 
-Public copy, keywords, JSON-LD, and the metadata brand color live in
-`lib/site.ts`. Home-page ages are calculated in the browser after hydration so
-they stay current between deploys without making the route dynamic.
+Public copy, keywords, JSON-LD, and the metadata colors live in `lib/site.ts`.
+Home-page ages are calculated in the browser after hydration so they stay
+current between deploys without making the route dynamic.

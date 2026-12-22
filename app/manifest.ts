@@ -1,11 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import {
-  BRAND_COLOR,
-  COLORS,
-  getManifestDescription,
-  SITE_NAME,
-} from "@/lib/site";
+import { COLORS, getManifestDescription, SITE_NAME } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -15,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: COLORS.paper,
-    theme_color: BRAND_COLOR,
+    theme_color: COLORS.paper,
     icons: [
       {
         src: "/icon.png",
