@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EMAIL, EMPLOYERS, JOB_TITLE, PHOTOS, SITE_NAME } from "../lib/site";
+import { EMAIL, EMPLOYERS, JOB_TITLE, PROJECTS, SITE_NAME } from "../lib/site";
 
 test("shows all content without errors", async ({ page }) => {
   const errors: string[] = [];
@@ -9,22 +9,25 @@ test("shows all content without errors", async ({ page }) => {
 
   await expect(page).toHaveTitle(`${SITE_NAME}, ${JOB_TITLE}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE_NAME);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Work",
-    "Home & family",
-    "Free time",
-    "Contact",
-  ]);
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(
-    EMPLOYERS.length
-  );
   await expect(page.getByRole("link", { name: EMAIL })).toBeVisible();
-  await expect(page.locator("main img")).toHaveCount(PHOTOS.length);
+  for (const { name, roles } of EMPLOYERS) {
+    const employer = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name }) });
+    for (const { title } of roles)
+      await expect(employer.getByText(title, { exact: true })).toBeVisible();
+  }
+  for (const { name, source } of PROJECTS) {
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: `${name} source code` })
+    ).toHaveAttribute("href", source);
+  }
   expect(errors).toEqual([]);
 });
 
-for (const width of [320, 390, 1280]) {
-  test(`fits ${width}px and loads the last photo`, async ({ page }) => {
+for (const width of [320, 390, 768, 1280]) {
+  test(`fits ${width}px and loads all images`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const overflow = await page.evaluate(
@@ -32,30 +35,25 @@ for (const width of [320, 390, 1280]) {
     );
     expect(overflow).toBeLessThanOrEqual(0);
 
-    const photo = page.locator("main img").last();
-    await photo.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
+    for (const image of await page.locator("img").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
   });
 }
 
-test("takes the colour of the photo in view", async ({ page }) => {
-  const hexToRgb = (hex: string) =>
-    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+test("follows the system theme and can be toggled", async ({ page }) => {
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  await expect(html).toHaveClass(/dark/);
 
-  const body = page.locator("body");
-  await expect(body).toHaveCSS("background-color", hexToRgb(PHOTOS[0].tone));
-  await page
-    .getByRole("list", { name: "Photos" })
-    .evaluate((strip) =>
-      strip.scrollTo({ left: strip.scrollWidth, behavior: "instant" })
-    );
-  await expect(body).toHaveCSS(
-    "background-color",
-    hexToRgb(PHOTOS[PHOTOS.length - 1].tone)
-  );
+  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(html).not.toHaveClass(/dark/);
 });
 
 test("serves metadata files", async ({ request }) => {

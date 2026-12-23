@@ -1,141 +1,151 @@
-import type { ReactNode } from "react";
 import Image from "next/image";
+import { ArrowUpRightIcon, CodeXmlIcon, MailIcon } from "lucide-react";
 
+import { ButtonLink } from "@/components/button-link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Timeline } from "@/components/timeline";
 import {
-  BIRTH_YEAR,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import {
   EMAIL,
   EMPLOYERS,
-  HOME_CITY,
+  INTRO,
   JOB_TITLE,
   LINKS,
-  MARRIED_YEAR,
-  NAME,
-  PHOTOS,
+  PROJECTS,
+  SITE_NAME,
 } from "@/lib/site";
-
-/**
- * The first tone, then one step per photo, spread evenly over the strip's
- * scroll range.
- */
-const TONES = `:root{--tone:${PHOTOS[0].tone}}@keyframes tones{${PHOTOS.map(
-  ({ tone }, index) => {
-    const start = Math.max(0, (index - 0.5) / (PHOTOS.length - 1)) * 100;
-    const end = index === PHOTOS.length - 1 ? ",100%" : "";
-    return `${start.toFixed(2)}%${end}{--tone:${tone}}`;
-  }
-).join("")}}`;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-5 text-lg font-semibold md:mb-7">{title}</h2>
-      {children}
-    </section>
-  );
-}
+import logo from "@/public/helvety.svg";
+import portrait from "@/public/portrait.webp";
 
 export default function Page() {
   return (
-    <>
-      <style href="tones" precedence="default">
-        {TONES}
-      </style>
-
-      <main>
-        <header className="px-(--gutter) pt-5 md:pt-6">
-          <h1 className="display -ml-[0.04em] text-[39vw] md:text-[14.6vw] md:whitespace-nowrap">
-            {Object.values(NAME).map((name) => (
-              <span key={name} className="block md:inline">
-                {name}{" "}
-              </span>
-            ))}
-          </h1>
-          <p className="mt-6 text-xl leading-tight font-medium text-balance md:mt-[3.4vw] md:text-2xl">
-            {JOB_TITLE}
-          </p>
-        </header>
-
-        <ul
-          aria-label="Photos"
-          tabIndex={0}
-          className="photo-strip mt-7 flex gap-2 overflow-x-auto px-(--gutter) pb-4 -outline-offset-4! md:mt-8 md:gap-3"
-        >
-          {PHOTOS.map(({ id, alt }, index) => (
-            <li
-              key={id}
-              className="w-[72vw] max-w-80 shrink-0 snap-start md:w-[clamp(17rem,45svh,30rem)] md:max-w-none"
-            >
-              <Image
-                src={`/caspar/casparCamilleRubin_1200x1600px_${id}.webp`}
-                alt={alt}
-                width={1200}
-                height={1600}
-                sizes="(max-width: 767px) 72vw, 480px"
-                loading={index < 2 ? "eager" : "lazy"}
-                className="h-auto w-full"
-              />
-            </li>
-          ))}
-        </ul>
-
-        <div className="grid gap-16 px-(--gutter) py-16 md:grid-cols-[7fr_5fr] md:gap-12 md:py-28">
-          <Section title="Work">
-            <ol className="space-y-9 md:space-y-12">
-              {EMPLOYERS.map(({ name, jobs }) => (
-                <li key={name}>
-                  <h3 className="text-3xl leading-none font-semibold tracking-tight md:text-5xl">
-                    {name}
-                  </h3>
-                  <ol className="mt-3 space-y-3 text-lg leading-snug md:mt-4 md:space-y-1">
-                    {jobs.map(({ title, from, to }) => (
-                      <li key={from} className="lg:flex lg:gap-6">
-                        <p className="shrink-0 lg:w-48">
-                          {from} – {to ?? "today"}
-                        </p>
-                        <p>{title}</p>
-                      </li>
-                    ))}
-                  </ol>
-                </li>
-              ))}
-            </ol>
-          </Section>
-
-          <div className="flex flex-col justify-between gap-16">
-            <Section title="Home & family">
-              <p className="text-2xl leading-tight font-medium tracking-tight text-pretty md:text-3xl">
-                Living in {HOME_CITY}. Born in {BIRTH_YEAR}, married in{" "}
-                {MARRIED_YEAR}, one daughter and one dog.
-              </p>
-            </Section>
-
-            <Section title="Free time">
-              <p className="text-2xl leading-tight font-medium tracking-tight text-pretty md:text-3xl">
-                Building <a href={LINKS.helvety}>Helvety</a>, my private
-                startup.
-              </p>
-              <p className="mt-4 max-w-md text-lg leading-snug">
-                Open-source, local-first software, engineered in Switzerland. No
-                accounts, no uploads, no analytics.
-              </p>
-            </Section>
+    <div className="mx-auto max-w-3xl px-5 py-6 sm:px-8">
+      <header>
+        <div className="flex justify-end">
+          <ThemeToggle />
+        </div>
+        <div className="flex flex-col gap-6 pt-6 pb-16 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-10 sm:pt-12 sm:pb-20">
+          <Image
+            src={portrait}
+            alt="Caspar Camille Rubin looking up under snowy branches"
+            sizes="(min-width: 40rem) 10rem, 6rem"
+            preload
+            className="size-24 shrink-0 rounded-full object-cover object-[50%_70%] sm:size-40"
+          />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              {SITE_NAME}
+            </h1>
+            <p className="mt-2 text-lg text-balance">{JOB_TITLE}</p>
+            <p className="mt-3 max-w-[52ch] text-pretty text-muted-foreground">
+              {INTRO}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <ButtonLink href={`mailto:${EMAIL}`}>
+                {" "}
+                <MailIcon data-icon="inline-start" />
+                {EMAIL}
+              </ButtonLink>
+              <ButtonLink href={LINKS.linkedin} variant="outline">
+                {" "}
+                LinkedIn
+              </ButtonLink>
+              <ButtonLink href={LINKS.github} variant="outline">
+                {" "}
+                GitHub
+              </ButtonLink>
+            </div>
           </div>
         </div>
-      </main>
+      </header>
 
-      <footer className="bg-black px-(--gutter) pt-10 pb-8 text-(--tone) transition-colors duration-500 md:pt-14 md:pb-10">
-        <h2 className="text-lg font-semibold">Contact</h2>
-        <a
-          href={`mailto:${EMAIL}`}
-          className="display mt-6 block text-[14.2vw] leading-none! no-underline hover:underline md:text-[14.6vw]"
-        >
-          {EMAIL}
-        </a>
-        <p className="mt-8 flex gap-8 text-xl font-medium">
-          <a href={LINKS.linkedin}>LinkedIn</a>
-          <a href={LINKS.github}>GitHub</a>
-        </p>
-      </footer>
-    </>
+      <main>
+        <Separator />
+        <section aria-labelledby="experience" className="py-16 sm:py-20">
+          <h2
+            id="experience"
+            className="mb-10 text-2xl font-semibold tracking-tight"
+          >
+            Work experience
+          </h2>
+          <Timeline employers={EMPLOYERS} />
+        </section>
+
+        <Separator />
+        <section aria-labelledby="helvety" className="py-16 sm:py-20">
+          <h2 id="helvety" className="text-2xl font-semibold tracking-tight">
+            Open source
+          </h2>
+          <a
+            href={LINKS.helvety}
+            className="mt-8 block w-fit rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Image src={logo} alt="Helvety" className="w-48 rounded-lg" />
+          </a>
+          <p className="mt-6 max-w-[56ch] text-pretty">
+            Helvety is my private startup, built in my free time: local-first
+            software, engineered in Switzerland. No accounts, no uploads, no
+            analytics. Every tool is free and licensed under AGPL-3.0.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <ButtonLink href={LINKS.helvety}>
+              {" "}
+              helvety.com
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </ButtonLink>
+            <ButtonLink href={LINKS.helvetyGithub} variant="outline">
+              {" "}
+              Helvety on GitHub
+            </ButtonLink>
+          </div>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
+            {PROJECTS.map(({ name, text, slug, source }) => (
+              <Item
+                key={slug}
+                variant="outline"
+                render={<li />}
+                className="flex-nowrap items-start p-4"
+              >
+                <ItemContent>
+                  <ItemTitle className="line-clamp-none text-base">
+                    <h3>
+                      <a
+                        href={`${LINKS.helvety}/solutions/${slug}`}
+                        className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        {name}
+                      </a>
+                    </h3>
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none text-pretty">
+                    {text}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ButtonLink
+                    href={source}
+                    aria-label={`${name} source code`}
+                    variant="ghost"
+                    size="sm"
+                    className="-mr-2"
+                  >
+                    {" "}
+                    <CodeXmlIcon data-icon="inline-start" />
+                    Source
+                  </ButtonLink>
+                </ItemActions>
+              </Item>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
   );
 }
