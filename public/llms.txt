@@ -6,16 +6,27 @@
 - https://casparrubin.ch/
 
 ## About
-- Name: Caspar Camille Rubin
+- Name: Caspar Camille Rubin (nicknames: Cämi, Cäspi, Lili)
 - Role: Software Architect & Process Automation Engineer
 - Location: Basel, Switzerland
-- Current employer: University of Zürich
+- Current employer: University of Zürich (since 2026-08)
+
+## Career History
+- University of Zürich — Software & Automation Engineer (2026-08 to present)
+- ETH Zürich — Software & Automation Engineer (2024-06 to 2026-07)
+- University Hospital Basel — System Engineer M365 & SharePoint (2020-11 to 2024-06)
+- Kilchenmann AG — IT Project Manager, Frontend Developer & VIP Tech Support (2015-10 to 2020-10)
+
+## Free Time / Helvety
+- Building Helvety (https://helvety.com): Open-source, local-first software engineered in Switzerland — no accounts, no uploads, no analytics.
+- Selected tools: Screen Tools, Maguna, Image Editor, PDF Tools, Power Platform Configurator, SPO Explorer.
 
 ## Key Links
 - Website: https://casparrubin.ch/
+- GitHub (Personal): https://github.com/CasparRubin
 - GitHub (Helvety): https://github.com/orgs/Helvety-by-Rubin/repositories
 - LinkedIn: https://www.linkedin.com/in/caspar-camille-rubin
-- Open Source / Company: https://helvety.com
+- Helvety: https://helvety.com
 
 ## Contact
 - Email: caspar@helvety.com

@@ -28,42 +28,32 @@ Personal website of Caspar Camille Rubin.
 | `bun run lint:fix`                | ESLint with `--fix`.                                                 |
 | `bun run format`                  | Apply **Prettier** across the repo (`prettier.config.mjs`).          |
 | `bun run format:check`            | Verify formatting (CI-style).                                        |
-| `bun run predeploy`               | `lint` → `format:check` → unit tests → E2E → `build`.                |
-| `bun run test`                    | Bun unit tests (`lib/`) plus Playwright E2E tests in `e2e/`.         |
-| `bun run test:unit`               | Bun unit tests for pure logic in `lib/`.                             |
-| `bun run test:e2e`                | Playwright E2E tests only.                                           |
-| `bun run test:ci`                 | Unit tests + E2E with `CI=1` (production server, retries).           |
+| `bun run predeploy`               | `lint` → `format:check` → E2E → `build`.                             |
+| `bun run test`                    | Playwright E2E tests in `e2e/`.                                      |
+| `bun run test:ci`                 | E2E with `CI=1` (production server, retries).                        |
 | `bun run test:install`            | Download Chromium for Playwright (run once per machine or CI image). |
-
-## Link preview image
-
-`app/opengraph-image.png` is a picture of the page's own first screen. After
-changing the design, the first photo, or the job title, regenerate it with the
-dev server running: `node scripts/link-preview.mjs`.
 
 ## Testing
 
 Locally, `bun run test` tries to **reuse** a dev server already listening at
 `127.0.0.1` on **`PORT`** (see `playwright.config.ts`; unset → **3000**).
-**`bun run test:ci`** is meant for automation: it runs unit tests, then E2E
-against a production build (`next build && next start`). Do not keep `next dev`
-open in parallel when using `test:ci`.
+**`bun run test:ci`** is meant for automation: it runs E2E against a production
+build (`next build && next start`). Do not keep `next dev` open in parallel when
+using `test:ci`.
 
 ## Stack notes
 
-Plain **Tailwind CSS**, no component library. Deployed with **Vercel**
+One static page in `app/page.tsx` with no client components. Styled with
+**Tailwind CSS**, set in Mona Sans (`next/font`), deployed with **Vercel**
 (`@vercel/analytics`).
 
-The app runs **Next.js 16.5** with **Cache Components** and **Partial
-Prefetching** (`cacheComponents` / `partialPrefetching` in `next.config.ts`).
-The root layout sets `ensureStatic = "navigation"` so the site stays fully
-static at build time. The **React Compiler** (Rust Turbopack path) is enabled
-for automatic memoization.
+The page takes the colour of the photo in view. This is CSS only: the photo
+strip is a scroll timeline that steps `--tone` through the `tone` of each photo
+in `lib/site.ts`. Browsers without scroll-driven animations keep the first tone,
+and those without `::scroll-button` show a scrollbar instead of the arrows.
 
 Dependencies track the latest stable releases. **TypeScript stays on 6.x**
 because `typescript-eslint` (used by `eslint-config-next`) does not support the
 TypeScript 7.0 API yet; bump it once TS ≥ 7.1 lint support lands.
 
-Public copy, keywords, JSON-LD, and the metadata colors live in `lib/site.ts`.
-Home-page ages are calculated in the browser after hydration so they stay
-current between deploys without making the route dynamic.
+Page content, keywords and JSON-LD live in `lib/site.ts`.

@@ -9,94 +9,127 @@ export const JOB_ROLES = [
 export const JOB_TITLE = JOB_ROLES.join(" & ");
 export const EMPLOYER = "University of Zürich";
 export const EMAIL = "caspar@helvety.com";
-/** Keep in sync with the variables in app/globals.css. */
-export const COLORS = {
-  ink: "#141517",
-  paper: "#f8f6f1",
-} as const;
-/** ISO date updated when public site content changes. Overridable via env. */
-export const SITE_LAST_MODIFIED = "2026-12-22";
+/** ISO date updated when public site content changes. */
+export const SITE_LAST_MODIFIED = "2026-12-23";
 export const HOME_CITY = "Basel";
 
-export const BIRTH = { year: 1991, month: 6, day: 18 } as const;
+export const BIRTH_YEAR = 1991;
 export const MARRIED_YEAR = 2022;
-export const DAUGHTER_BIRTH = { year: 2022, month: 12, day: 1 } as const;
-export const DOG_BIRTH = { year: 2020, month: 12, day: 1 } as const;
 
-type Month = readonly [year: number, month: number];
+export const LINKS = {
+  helvety: "https://helvety.com",
+  linkedin: "https://www.linkedin.com/in/caspar-camille-rubin",
+  github: "https://github.com/CasparRubin",
+} as const;
 
-export interface Employer {
+/** Newest first. No end means the job is current. */
+export const EMPLOYERS: readonly {
   name: string;
-  /** Oldest first. Months are inclusive, and no end means the job is current. */
-  jobs: readonly { title: string; from: Month; to?: Month }[];
-}
-
-/** ISO 8601, for example 2015-10. */
-export function formatMonth([year, month]: Month): string {
-  return `${year}-${String(month).padStart(2, "0")}`;
-}
-
-/** Both months count, for example 2y 2m. */
-export function formatDuration(from: Month, to: Month): string {
-  const months = (to[0] - from[0]) * 12 + to[1] - from[1] + 1;
-  const parts = [
-    [Math.floor(months / 12), "y"],
-    [months % 12, "m"],
-  ] as const;
-  return parts
-    .filter(([value]) => value > 0)
-    .map(([value, unit]) => `${value}${unit}`)
-    .join(" ");
-}
-
-/** Oldest first. */
-export const EMPLOYERS: readonly Employer[] = [
+  jobs: readonly { title: string; from: string; to?: string }[];
+}[] = [
   {
-    name: "Kilchenmann AG",
-    jobs: [
-      {
-        title: "VIP Tech Support & Jr. IT Project Manager",
-        from: [2015, 10],
-        to: [2016, 12],
-      },
-      {
-        title: "IT Project Manager & Frontend Developer",
-        from: [2017, 1],
-        to: [2020, 10],
-      },
-    ],
-  },
-  {
-    name: "University Hospital Basel",
-    jobs: [
-      { title: "System Engineer SharePoint", from: [2020, 11], to: [2023, 10] },
-      { title: "System Engineer M365", from: [2023, 10], to: [2024, 6] },
-    ],
+    name: EMPLOYER,
+    jobs: [{ title: "Software & Automation Engineer", from: "2026-08" }],
   },
   {
     name: "ETH Zürich",
     jobs: [
       {
         title: "Software & Automation Engineer",
-        from: [2024, 6],
-        to: [2026, 7],
+        from: "2024-06",
+        to: "2026-07",
       },
     ],
   },
   {
-    name: EMPLOYER,
-    jobs: [{ title: "Software & Automation Engineer", from: [2026, 8] }],
+    name: "University Hospital Basel",
+    jobs: [
+      { title: "System Engineer M365", from: "2023-10", to: "2024-06" },
+      { title: "System Engineer SharePoint", from: "2020-11", to: "2023-10" },
+    ],
+  },
+  {
+    name: "Kilchenmann AG",
+    jobs: [
+      {
+        title: "IT Project Manager & Frontend Developer",
+        from: "2017-01",
+        to: "2020-10",
+      },
+      {
+        title: "VIP Tech Support & Jr. IT Project Manager",
+        from: "2015-10",
+        to: "2016-12",
+      },
+    ],
   },
 ];
+
+/**
+ * In display order. The id is the number in the file name. The tone is taken
+ * from the photo and colours the page, so it has to stay readable under black.
+ */
+export const PHOTOS = [
+  {
+    id: 4,
+    tone: "#96c5ec",
+    alt: "Caspar Camille Rubin looking up under snowy branches",
+  },
+  {
+    id: 10,
+    tone: "#ff9d52",
+    alt: "Caspar and his daughter watching an orange sunset on the beach",
+  },
+  { id: 1, tone: "#ecc94b", alt: "Caspar hiking below a snowy mountain" },
+  {
+    id: 11,
+    tone: "#efb07c",
+    alt: "Caspar resting on a couch with his dog beside him",
+  },
+  {
+    id: 9,
+    tone: "#b4c9f0",
+    alt: "Caspar walking hand in hand with his daughter on a promenade",
+  },
+  { id: 3, tone: "#ffbd3d", alt: "Caspar at a desk with two monitors" },
+  {
+    id: 14,
+    tone: "#74b8f7",
+    alt: "Caspar walking on a snowy mountain path with his daughter",
+  },
+  { id: 5, tone: "#b2c86c", alt: "Caspar walking a dog along a canal" },
+  {
+    id: 13,
+    tone: "#f7a3a6",
+    alt: "Caspar on a park bench wearing a Helvety bag while holding his daughter",
+  },
+  {
+    id: 6,
+    tone: "#bfa3ea",
+    alt: "Caspar on a beach under a purple evening sky",
+  },
+  { id: 8, tone: "#ff9a86", alt: "Caspar and a small child on a wooden sled" },
+  {
+    id: 12,
+    tone: "#dbd64a",
+    alt: "Caspar standing in a sunny garden under a lawn sprinkler",
+  },
+  { id: 2, tone: "#f58d80", alt: "Caspar lying down with a dog on one arm" },
+  {
+    id: 7,
+    tone: "#a0cd80",
+    alt: "Caspar holding a small child's hand beside a cow",
+  },
+] as const;
 
 const PROFILE_IMAGE = `${SITE_URL}/caspar/casparCamilleRubin_1200x1600px_8.webp`;
 const PERSON_ID = `${SITE_URL}/#person`;
 
 const SAME_AS = [
-  "https://github.com/CasparRubin",
+  LINKS.github,
   "https://github.com/orgs/Helvety-by-Rubin/repositories",
-  "https://www.linkedin.com/in/caspar-camille-rubin",
-  "https://helvety.com",
+  LINKS.linkedin,
+  LINKS.helvety,
 ] as const;
 
 const KNOWS_ABOUT = [
@@ -111,13 +144,7 @@ const KNOWS_ABOUT = [
   "AI Foundry",
 ] as const;
 
-export function getEmployerDescription(): string {
-  return `Software architect & process automation engineer at ${EMPLOYER} building workflows with Azure, Microsoft Power Platform and PostgreSQL.`;
-}
-
-export function getManifestDescription(): string {
-  return `Software architect & process automation engineer at ${EMPLOYER}, using Azure, Microsoft Power Platform and PostgreSQL.`;
-}
+export const DESCRIPTION = `Software architect & process automation engineer at ${EMPLOYER} building workflows with Azure, Microsoft Power Platform and PostgreSQL.`;
 
 export function getKeywords(): string[] {
   return [
@@ -135,14 +162,7 @@ export function getKeywords(): string[] {
   ];
 }
 
-export function getSiteLastModified(): Date {
-  const override = process.env.NEXT_PUBLIC_SITE_LAST_MODIFIED;
-  return new Date(override || SITE_LAST_MODIFIED);
-}
-
 export function buildJsonLdGraph() {
-  const description = getEmployerDescription();
-
   const person = {
     "@type": "Person",
     "@id": PERSON_ID,
@@ -152,18 +172,26 @@ export function buildJsonLdGraph() {
     familyName: NAME.last,
     alternateName: [...NICKNAMES.first, ...NICKNAMES.middle],
     jobTitle: JOB_TITLE,
-    description,
+    description: DESCRIPTION,
     worksFor: { "@type": "Organization", name: EMPLOYER },
+    email: `mailto:${EMAIL}`,
     url: SITE_URL,
     image: PROFILE_IMAGE,
     sameAs: [...SAME_AS],
     knowsAbout: [...KNOWS_ABOUT],
+    owns: {
+      "@type": "Organization",
+      name: "Helvety",
+      url: LINKS.helvety,
+    },
     address: {
       "@type": "PostalAddress",
       addressLocality: HOME_CITY,
       addressCountry: "CH",
     },
   };
+
+  const websiteId = `${SITE_URL}/#website`;
 
   return {
     "@context": "https://schema.org",
@@ -173,7 +201,19 @@ export function buildJsonLdGraph() {
         "@type": "ProfilePage",
         "@id": `${SITE_URL}/#profile`,
         url: SITE_URL,
+        name: `${SITE_NAME}, ${JOB_TITLE}`,
+        dateModified: SITE_LAST_MODIFIED,
+        isPartOf: { "@id": websiteId },
         mainEntity: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        url: SITE_URL,
+        name: SITE_NAME,
+        description: DESCRIPTION,
+        inLanguage: "en",
+        publisher: { "@id": PERSON_ID },
       },
     ],
   };

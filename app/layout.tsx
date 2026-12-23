@@ -1,47 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, JetBrains_Mono } from "next/font/google";
+import { Mona_Sans } from "next/font/google";
 import "./globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
-import { ThemeProvider } from "@/components/theme-provider";
 import {
   buildJsonLdGraph,
-  COLORS,
-  getEmployerDescription,
+  DESCRIPTION,
   getKeywords,
   JOB_TITLE,
+  NAME,
+  PHOTOS,
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
 
-export const ensureStatic = "navigation";
+export const viewport: Viewport = { themeColor: PHOTOS[0].tone };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: COLORS.paper },
-    { media: "(prefers-color-scheme: dark)", color: COLORS.ink },
-  ],
-};
+const font = Mona_Sans({ subsets: ["latin"], axes: ["wdth"] });
 
-const fontMono = JetBrains_Mono({
-  variable: "--font-mono-family",
-  subsets: ["latin"],
-});
-
-const fontSketch = Caveat({
-  variable: "--font-sketch-family",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const description = getEmployerDescription();
 const title = `${SITE_NAME}, ${JOB_TITLE}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title,
-  description,
+  description: DESCRIPTION,
   keywords: getKeywords(),
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
@@ -60,16 +43,20 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title,
-    description,
+    description: DESCRIPTION,
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: "en_US",
     type: "profile",
+    firstName: NAME.first,
+    lastName: NAME.last,
+    username: "CasparRubin",
   },
+  category: "technology",
   twitter: {
     card: "summary_large_image",
     title,
-    description,
+    description: DESCRIPTION,
   },
 };
 
@@ -78,22 +65,16 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const jsonLd = buildJsonLdGraph();
-
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${fontMono.variable} ${fontSketch.variable} antialiased`}
-    >
-      <body className="min-h-svh">
+    <html lang="en" className={font.className}>
+      <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildJsonLdGraph()),
+          }}
         />
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
-        </ThemeProvider>
+        {children}
         <Analytics />
       </body>
     </html>
