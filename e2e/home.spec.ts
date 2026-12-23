@@ -18,12 +18,17 @@ test("shows all content without errors", async ({ page }) => {
   await expect(page).toHaveTitle(PAGE_TITLE);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE_NAME);
 
-  const headerLinks = page.getByRole("banner").getByRole("link");
-  await expect(headerLinks).toHaveCount(1);
-  await expect(headerLinks).toHaveAttribute("href", LINKS.github);
+  await expect(page.getByRole("banner").getByRole("link")).toHaveCount(0);
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: EMAIL })).toBeVisible();
-  await expect(footer.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+  for (const [name, href] of [
+    ["GitHub", LINKS.github],
+    ["LinkedIn", LINKS.linkedin],
+  ]) {
+    const link = footer.getByRole("link", { name });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveText("");
+  }
 
   for (const { name, roles } of EMPLOYERS) {
     const employer = page

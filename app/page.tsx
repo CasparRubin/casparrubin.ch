@@ -40,12 +40,6 @@ export default function Page() {
           <p className="mt-3 max-w-[52ch] text-pretty text-muted-foreground">
             {INTRO}
           </p>
-          <div className="mt-6">
-            <ButtonLink href={LINKS.github}>
-              <GitHubIcon data-icon="inline-start" />
-              GitHub
-            </ButtonLink>
-          </div>
         </div>
       </header>
 
@@ -133,9 +127,21 @@ export default function Page() {
               <MailIcon data-icon="inline-start" />
               {EMAIL}
             </ButtonLink>
-            <ButtonLink href={LINKS.linkedin} variant="outline">
-              <LinkedInIcon data-icon="inline-start" />
-              LinkedIn
+            <ButtonLink
+              href={LINKS.github}
+              aria-label="GitHub"
+              variant="outline"
+              size="icon-lg"
+            >
+              <GitHubIcon />
+            </ButtonLink>
+            <ButtonLink
+              href={LINKS.linkedin}
+              aria-label="LinkedIn"
+              variant="outline"
+              size="icon-lg"
+            >
+              <LinkedInIcon />
             </ButtonLink>
           </div>
         </div>
