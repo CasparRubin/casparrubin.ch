@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowUpRightIcon, CodeXmlIcon, MailIcon } from "lucide-react";
 
+import { GitHubIcon, LinkedInIcon } from "@/components/brand-icons";
 import { ButtonLink } from "@/components/button-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Timeline } from "@/components/timeline";
@@ -15,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   EMAIL,
   EMPLOYERS,
+  HELVETY_TEXT,
   INTRO,
   JOB_TITLE,
   LINKS,
@@ -22,7 +24,6 @@ import {
   SITE_NAME,
 } from "@/lib/site";
 import logo from "@/public/helvety.svg";
-import portrait from "@/public/portrait.webp";
 
 export default function Page() {
   return (
@@ -31,37 +32,19 @@ export default function Page() {
         <div className="flex justify-end">
           <ThemeToggle />
         </div>
-        <div className="flex flex-col gap-6 pt-6 pb-16 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-10 sm:pt-12 sm:pb-20">
-          <Image
-            src={portrait}
-            alt="Caspar Camille Rubin looking up under snowy branches"
-            sizes="(min-width: 40rem) 10rem, 6rem"
-            preload
-            className="size-24 shrink-0 rounded-full object-cover object-[50%_70%] sm:size-40"
-          />
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              {SITE_NAME}
-            </h1>
-            <p className="mt-2 text-lg text-balance">{JOB_TITLE}</p>
-            <p className="mt-3 max-w-[52ch] text-pretty text-muted-foreground">
-              {INTRO}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <ButtonLink href={`mailto:${EMAIL}`}>
-                {" "}
-                <MailIcon data-icon="inline-start" />
-                {EMAIL}
-              </ButtonLink>
-              <ButtonLink href={LINKS.linkedin} variant="outline">
-                {" "}
-                LinkedIn
-              </ButtonLink>
-              <ButtonLink href={LINKS.github} variant="outline">
-                {" "}
-                GitHub
-              </ButtonLink>
-            </div>
+        <div className="pt-6 pb-16 sm:pt-12 sm:pb-20">
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {SITE_NAME}
+          </h1>
+          <p className="mt-2 text-lg text-balance">{JOB_TITLE}</p>
+          <p className="mt-3 max-w-[52ch] text-pretty text-muted-foreground">
+            {INTRO}
+          </p>
+          <div className="mt-6">
+            <ButtonLink href={LINKS.github}>
+              <GitHubIcon data-icon="inline-start" />
+              GitHub
+            </ButtonLink>
           </div>
         </div>
       </header>
@@ -89,19 +72,14 @@ export default function Page() {
           >
             <Image src={logo} alt="Helvety" className="w-48 rounded-lg" />
           </a>
-          <p className="mt-6 max-w-[56ch] text-pretty">
-            Helvety is my private startup, built in my free time: local-first
-            software, engineered in Switzerland. No accounts, no uploads, no
-            analytics. Every tool is free and licensed under AGPL-3.0.
-          </p>
+          <p className="mt-6 max-w-[56ch] text-pretty">{HELVETY_TEXT}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <ButtonLink href={LINKS.helvety}>
-              {" "}
               helvety.com
               <ArrowUpRightIcon data-icon="inline-end" />
             </ButtonLink>
             <ButtonLink href={LINKS.helvetyGithub} variant="outline">
-              {" "}
+              <GitHubIcon data-icon="inline-start" />
               Helvety on GitHub
             </ButtonLink>
           </div>
@@ -136,7 +114,6 @@ export default function Page() {
                     size="sm"
                     className="-mr-2"
                   >
-                    {" "}
                     <CodeXmlIcon data-icon="inline-start" />
                     Source
                   </ButtonLink>
@@ -146,6 +123,23 @@ export default function Page() {
           </ul>
         </section>
       </main>
+
+      <footer>
+        <Separator />
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-8 pb-4">
+          <p className="text-sm text-muted-foreground">{SITE_NAME}</p>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`mailto:${EMAIL}`} variant="outline">
+              <MailIcon data-icon="inline-start" />
+              {EMAIL}
+            </ButtonLink>
+            <ButtonLink href={LINKS.linkedin} variant="outline">
+              <LinkedInIcon data-icon="inline-start" />
+              LinkedIn
+            </ButtonLink>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

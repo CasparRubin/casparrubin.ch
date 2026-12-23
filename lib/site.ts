@@ -1,4 +1,5 @@
-export const SITE_URL = "https://casparrubin.ch";
+/** The live site redirects casparrubin.ch to www, so www is canonical. */
+export const SITE_URL = "https://www.casparrubin.ch";
 export const SITE_NAME = "Caspar Camille Rubin";
 export const JOB_TITLE = "Software Architect & Process Automation Engineer";
 export const EMAIL = "caspar@helvety.com";
@@ -8,7 +9,13 @@ export const SITE_LAST_MODIFIED = "2026-12-23";
 export const INTRO =
   "I work at the University of Zürich and live in Basel. I build software and automate processes.";
 
-export const DESCRIPTION = `${JOB_TITLE} at the University of Zürich. Founder of Helvety.`;
+export const PAGE_TITLE = `${SITE_NAME} | Software Architect in Basel`;
+
+export const DESCRIPTION =
+  "Caspar Rubin is a software architect and process automation engineer in Basel, Switzerland. Work experience and open source software by Helvety.";
+
+export const HELVETY_TEXT =
+  "Helvety is my private startup, built in my free time: local-first software, engineered in Switzerland. No accounts, no uploads, no analytics. Every tool is free and licensed under AGPL-3.0.";
 
 export const LINKS = {
   linkedin: "https://www.linkedin.com/in/caspar-camille-rubin",
@@ -17,7 +24,7 @@ export const LINKS = {
   helvetyGithub: "https://github.com/Helvety-by-Rubin",
 } as const;
 
-export type Role = {
+type Role = {
   title: string;
   /** YYYY-MM */
   from: string;
@@ -108,26 +115,58 @@ export const PROJECTS = [
   },
 ] as const;
 
+const PERSON_ID = `${SITE_URL}/#person`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
+
 export const JSON_LD = {
   "@context": "https://schema.org",
-  "@type": "ProfilePage",
-  url: SITE_URL,
-  dateModified: SITE_LAST_MODIFIED,
-  mainEntity: {
-    "@type": "Person",
-    name: SITE_NAME,
-    alternateName: ["Cäspi", "Cämi", "Lili"],
-    jobTitle: JOB_TITLE,
-    description: DESCRIPTION,
-    worksFor: { "@type": "Organization", name: EMPLOYERS[0].name },
-    email: `mailto:${EMAIL}`,
-    url: SITE_URL,
-    image: `${SITE_URL}/portrait.webp`,
-    sameAs: Object.values(LINKS),
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Basel",
-      addressCountry: "CH",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      url: SITE_URL,
+      name: SITE_NAME,
+      alternateName: ["Caspar Rubin", "casparrubin.ch"],
+      inLanguage: "en",
+      publisher: { "@id": PERSON_ID },
     },
-  },
+    {
+      "@type": "ProfilePage",
+      "@id": `${SITE_URL}/#page`,
+      url: SITE_URL,
+      name: PAGE_TITLE,
+      description: DESCRIPTION,
+      inLanguage: "en",
+      dateModified: SITE_LAST_MODIFIED,
+      isPartOf: { "@id": WEBSITE_ID },
+      mainEntity: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "Person",
+      "@id": PERSON_ID,
+      name: SITE_NAME,
+      givenName: "Caspar",
+      additionalName: "Camille",
+      familyName: "Rubin",
+      alternateName: ["Caspar Rubin", "Cäspi", "Cämi", "Lili"],
+      jobTitle: JOB_TITLE,
+      description: DESCRIPTION,
+      url: SITE_URL,
+      email: `mailto:${EMAIL}`,
+      sameAs: [LINKS.github, LINKS.linkedin],
+      worksFor: { "@type": "Organization", name: EMPLOYERS[0].name },
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Basel",
+        addressCountry: "CH",
+      },
+    },
+    {
+      "@type": "Organization",
+      name: "Helvety",
+      url: LINKS.helvety,
+      sameAs: [LINKS.helvetyGithub],
+      founder: { "@id": PERSON_ID },
+    },
+  ],
 };

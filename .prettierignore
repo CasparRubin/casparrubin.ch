@@ -2,12 +2,8 @@
 out
 build
 node_modules
-coverage
 playwright-report
 test-results
 bun.lock
-*.min.js
-pnpm-lock.yaml
-package-lock.json
 # next dev rewrites this file with long lines.
 AGENTS.md

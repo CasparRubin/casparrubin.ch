@@ -1,15 +1,30 @@
 import { expect, test } from "@playwright/test";
 
-import { EMAIL, EMPLOYERS, JOB_TITLE, PROJECTS, SITE_NAME } from "../lib/site";
+import {
+  EMAIL,
+  EMPLOYERS,
+  LINKS,
+  PAGE_TITLE,
+  PROJECTS,
+  SITE_NAME,
+  SITE_URL,
+} from "../lib/site";
 
 test("shows all content without errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
 
-  await expect(page).toHaveTitle(`${SITE_NAME}, ${JOB_TITLE}`);
+  await expect(page).toHaveTitle(PAGE_TITLE);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SITE_NAME);
-  await expect(page.getByRole("link", { name: EMAIL })).toBeVisible();
+
+  const headerLinks = page.getByRole("banner").getByRole("link");
+  await expect(headerLinks).toHaveCount(1);
+  await expect(headerLinks).toHaveAttribute("href", LINKS.github);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: EMAIL })).toBeVisible();
+  await expect(footer.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+
   for (const { name, roles } of EMPLOYERS) {
     const employer = page
       .getByRole("listitem")
@@ -26,7 +41,7 @@ test("shows all content without errors", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-for (const width of [320, 390, 768, 1280]) {
+for (const width of [320, 390, 639, 640, 768, 1280, 2560]) {
   test(`fits ${width}px and loads all images`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
@@ -63,8 +78,32 @@ test("serves metadata files", async ({ request }) => {
     "/manifest.webmanifest",
     "/llms.txt",
     "/icon.png",
+    "/apple-icon.png",
     "/opengraph-image.png",
   ]) {
     expect((await request.get(path)).ok(), path).toBe(true);
   }
+});
+
+test("has consistent SEO tags", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    SITE_URL
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    SITE_URL
+  );
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveCount(1);
+  expect(await (await request.get("/sitemap.xml")).text()).toContain(
+    `<loc>${SITE_URL}</loc>`
+  );
+  const jsonLd = await page
+    .locator('script[type="application/ld+json"]')
+    .textContent();
+  const types = JSON.parse(jsonLd!)["@graph"].map(
+    (node: { "@type": string }) => node["@type"]
+  );
+  expect(types).toEqual(["WebSite", "ProfilePage", "Person", "Organization"]);
 });

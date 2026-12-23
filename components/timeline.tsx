@@ -40,7 +40,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
                   : "border-primary bg-primary"
               )}
             />
-            <p className="text-sm leading-7 text-muted-foreground tabular-nums sm:text-right">
+            <p className="hidden text-sm leading-7 text-muted-foreground tabular-nums sm:block sm:text-right">
               {start} – {end ?? "today"}
             </p>
             <div>

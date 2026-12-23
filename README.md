@@ -54,8 +54,13 @@ source projects of Helvety. Built with **[shadcn/ui](https://ui.shadcn.com/)**
   `bunx --bun shadcn@latest add <name>`.
 - `components/timeline.tsx`: the timeline. shadcn has no timeline component, so
   this one is built from its tokens.
-- `lib/site.ts`: page content and JSON-LD. Keep `public/llms.txt` in sync.
+- `lib/site.ts`: all page content, metadata and JSON-LD. `llms.txt`, the sitemap
+  and the manifest are generated from it. Update `SITE_LAST_MODIFIED` when the
+  content changes.
+
+The canonical host is `www.casparrubin.ch`, because the Vercel project redirects
+the bare domain there. Change `SITE_URL` if that redirect ever changes.
 
 Dependencies track the latest stable releases. **TypeScript stays on 6.x**
-because `typescript-eslint` (used by `eslint-config-next`) does not support the
-TypeScript 7.0 API yet; bump it once TS ≥ 7.1 lint support lands.
+because `typescript-eslint` (used by `eslint-config-next`) does not support
+TypeScript 7 yet.

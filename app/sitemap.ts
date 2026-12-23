@@ -7,8 +7,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: SITE_URL,
       lastModified: SITE_LAST_MODIFIED,
-      changeFrequency: "monthly",
-      priority: 1,
     },
   ];
 }
