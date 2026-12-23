@@ -4,31 +4,31 @@ import {
   EMPLOYERS,
   HELVETY_TEXT,
   LINKS,
-  PROJECTS,
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
+import { getProjects } from "@/lib/downloads";
 
 export const dynamic = "force-static";
 
 /** Plain-text version of the page for AI crawlers, see llmstxt.org. */
-export function GET() {
+export async function GET() {
   const jobs = EMPLOYERS.flatMap(({ name, roles }) =>
     roles.map(
       ({ title, from, to }) =>
         `- ${name}: ${title} (${from} to ${to ?? "today"})`
     )
   );
-  const projects = PROJECTS.map(
-    ({ name, text, slug, source }) =>
-      `- [${name}](${LINKS.helvety}/solutions/${slug}): ${text} [Source](${source})`
+  const projects = (await getProjects()).map(
+    ({ name, text, slug, get, source }) =>
+      `- [${name}](${LINKS.helvety}/solutions/${slug}): ${text} ${get.map(({ label, href }) => `[${label}](${href})`).join(", ")}, [Source](${source})`
   );
 
   return new Response(
     [
       `# ${SITE_NAME}`,
       `> ${DESCRIPTION}`,
-      `## Work experience\n\n${jobs.join("\n")}`,
+      `## Work\n\n${jobs.join("\n")}`,
       `## Open source\n\n${HELVETY_TEXT}\n\n${projects.join("\n")}`,
       [
         "## Links\n",

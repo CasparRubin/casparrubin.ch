@@ -6,9 +6,6 @@ export const EMAIL = "caspar@helvety.com";
 /** ISO date updated when public site content changes. */
 export const SITE_LAST_MODIFIED = "2026-12-23";
 
-export const INTRO =
-  "I work at the University of Zürich and live in Basel. I build software and automate processes.";
-
 export const PAGE_TITLE = `${SITE_NAME} | Software Architect in Basel`;
 
 export const DESCRIPTION =
@@ -74,46 +71,116 @@ export const EMPLOYERS: readonly Employer[] = [
   },
 ];
 
-/** The slug is the page under helvety.com/solutions. */
-export const PROJECTS = [
-  {
-    name: "Maguna",
-    text: "Run open-weight AI models on your own computer.",
-    slug: "maguna",
-    source: "https://github.com/Helvety-by-Rubin/Maguna",
-  },
+/** Fades out at the end of the timeline. */
+export const BEFORE_WORK = "Studies";
+
+export const SCREEN_TOOLS_RELEASE = {
+  page: "https://github.com/Helvety-by-Rubin/Screen-Tools/releases/latest",
+  api: "https://api.github.com/repos/Helvety-by-Rubin/Screen-Tools/releases/latest",
+} as const;
+
+type PlatformIcon =
+  "windows" | "apple" | "linux" | "chrome" | "edge" | "browser";
+
+type GetLink = {
+  label: string;
+  href: string;
+  icon?: PlatformIcon;
+  /** Links to this file of the newest release, see `lib/downloads.ts`. */
+  fileType?: string;
+};
+
+export type Project = {
+  name: string;
+  type: string;
+  text: string;
+  features: readonly string[];
+  platforms: readonly { name: string; icon: PlatformIcon }[];
+  /** The page under helvety.com/solutions. */
+  slug: string;
+  get: readonly GetLink[];
+  source: string;
+};
+
+export const PROJECTS: readonly Project[] = [
   {
     name: "Screen Tools",
-    text: "Take screenshots, edit them and draw on the live screen.",
+    type: "Desktop app",
+    text: "Take screenshots, edit them and draw on the live screen. Captures and edits stay on your device.",
+    features: [
+      "Freeze the screen and select a region with zoom and a magnifier",
+      "Draw shapes, arrows and freehand on the live desktop",
+      "Crop, blur, highlight and annotate in the built-in editor",
+      "Browse all captures in a gallery grouped by date",
+    ],
+    platforms: [
+      { name: "Windows 10/11", icon: "windows" },
+      { name: "macOS 12+ (Apple Silicon)", icon: "apple" },
+      { name: "Linux (X11)", icon: "linux" },
+    ],
     slug: "helvety-screen-tools",
+    get: [
+      {
+        label: "Windows",
+        href: SCREEN_TOOLS_RELEASE.page,
+        icon: "windows",
+        fileType: "-setup.exe",
+      },
+      {
+        label: "macOS",
+        href: SCREEN_TOOLS_RELEASE.page,
+        icon: "apple",
+        fileType: ".dmg",
+      },
+      {
+        label: "Linux",
+        href: SCREEN_TOOLS_RELEASE.page,
+        icon: "linux",
+        fileType: ".AppImage",
+      },
+    ],
     source: "https://github.com/Helvety-by-Rubin/Screen-Tools",
   },
   {
-    name: "Image Editor",
-    text: "Annotate and resize images in the browser.",
-    slug: "helvety-image-editor",
-    source: "https://github.com/CasparRubin/helvety",
-  },
-  {
     name: "PDF Tools",
-    text: "Merge, reorder, rotate and extract pages in the browser.",
+    type: "Web app",
+    text: "Put PDFs together and rearrange their pages. Files never leave your browser.",
+    features: [
+      "Merge PDFs and images into one document",
+      "Reorder pages by dragging their thumbnails",
+      "Rotate pages or extract them as separate PDFs",
+      "Up to 100 MB and 200 pages per file",
+    ],
+    platforms: [{ name: "Any modern browser", icon: "browser" }],
     slug: "helvety-pdf",
+    get: [{ label: "Open PDF Tools", href: "https://helvety.com/pdf" }],
     source: "https://github.com/CasparRubin/helvety",
   },
   {
     name: "Power Platform Configurator",
-    text: "Browser extension for Power Automate and Power Apps.",
+    type: "Browser extension",
+    text: "Take control of the Power Automate designer and of model-driven Power Apps forms.",
+    features: [
+      "Always open flows in the classic or the new designer",
+      "Turn off the Power Automate survey prompt",
+      "Reveal hidden tabs, sections and controls on forms",
+      "Enable disabled controls on forms",
+    ],
+    platforms: [
+      { name: "Google Chrome 111+", icon: "chrome" },
+      { name: "Microsoft Edge", icon: "edge" },
+    ],
     slug: "helvety-power-platform-configurator",
+    get: [
+      {
+        label: "Add to Chrome",
+        href: "https://chromewebstore.google.com/detail/power-platform-configurat/mdneakhceachnimmejciaehnfjfabang",
+      },
+    ],
     source:
       "https://github.com/Helvety-by-Rubin/Chromium-Browser-Extension-Power-Platform-Tools",
   },
-  {
-    name: "SPO Explorer",
-    text: "Site switcher for SharePoint Online.",
-    slug: "helvety-spo-explorer",
-    source: "https://github.com/Helvety-by-Rubin/SharePoint-Online-Explorer",
-  },
-] as const;
+];
 
 const PERSON_ID = `${SITE_URL}/#person`;
 const WEBSITE_ID = `${SITE_URL}/#website`;

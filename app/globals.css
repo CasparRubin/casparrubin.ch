@@ -7,6 +7,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -96,6 +97,27 @@
     }
     @media (width >= 2400px) {
       font-size: 137.5%;
+    }
+  }
+}
+
+/*
+ * Pulse around the current job. Animates the radius instead of a transform,
+ * because browsers round transformed layers separately, which moves them
+ * off-centre.
+ */
+@theme {
+  --animate-halo: halo 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+
+  @keyframes halo {
+    from {
+      r: 6.5px;
+      opacity: 1;
+    }
+    75%,
+    to {
+      r: 13px;
+      opacity: 0;
     }
   }
 }

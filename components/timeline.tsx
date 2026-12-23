@@ -1,6 +1,5 @@
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Employer } from "@/lib/site";
+import { BEFORE_WORK, type Employer } from "@/lib/site";
 
 const monthFormat = new Intl.DateTimeFormat("en", {
   month: "short",
@@ -14,40 +13,72 @@ function Month({ value }: { value: string }) {
   );
 }
 
+/** Length of a period such as "2y & 2m", counting both the first and last month. */
+function formatDuration(from: string, to?: string) {
+  const start = new Date(`${from}-01`);
+  const end = to ? new Date(`${to}-01`) : new Date();
+  const total =
+    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+    end.getUTCMonth() -
+    start.getUTCMonth() +
+    1;
+  const years = Math.floor(total / 12);
+  const months = total % 12;
+
+  return [years && `${years}y`, months && `${months}m`]
+    .filter(Boolean)
+    .join(" & ");
+}
+
 /** Work history, newest first, on one continuous line. */
 export function Timeline({ employers }: { employers: readonly Employer[] }) {
   return (
     <ol>
       {employers.map(({ name, roles }) => {
-        const start = roles[roles.length - 1].from.slice(0, 4);
-        const end = roles[0].to?.slice(0, 4);
+        const { from } = roles[roles.length - 1];
+        const { to } = roles[0];
+        const start = from.slice(0, 4);
+        const end = to?.slice(0, 4);
 
         return (
           <li
             key={name}
-            className="group/employer relative pb-12 pl-8 last:pb-0 sm:grid sm:grid-cols-[7rem_1fr] sm:gap-x-16 sm:pl-0"
+            className="relative pb-12 pl-8 sm:grid sm:grid-cols-[7rem_1fr] sm:gap-x-16 sm:pl-0"
           >
             <span
               aria-hidden="true"
-              className="absolute top-3.5 -bottom-3.5 left-1.5 w-px bg-border group-last/employer:bottom-0 sm:left-36"
+              className="absolute top-3.5 -bottom-3.5 left-[6px] w-px bg-border sm:left-36"
             />
             <span
               aria-hidden="true"
               className={cn(
-                "absolute top-2 left-0 size-3 rounded-full border-2 ring-4 ring-background sm:left-[8.625rem]",
-                end
-                  ? "border-muted-foreground bg-background"
-                  : "border-primary bg-primary"
+                "absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 bg-background ring-4 ring-background sm:left-[calc(9rem-6px)]",
+                end ? "border-muted-foreground" : "border-transparent"
               )}
-            />
-            <p className="hidden text-sm leading-7 text-muted-foreground tabular-nums sm:block sm:text-right">
-              {start} – {end ?? "today"}
-            </p>
+            >
+              {!end && (
+                <svg
+                  viewBox="0 0 13 13"
+                  className="absolute top-[-2px] left-[-2px] size-[13px] overflow-visible fill-primary"
+                >
+                  <circle
+                    cx="6.5"
+                    cy="6.5"
+                    r="6.5"
+                    className="animate-halo motion-reduce:hidden"
+                  />
+                  <circle cx="6.5" cy="6.5" r="6.5" />
+                </svg>
+              )}
+            </span>
+            <div className="hidden text-sm text-muted-foreground tabular-nums sm:block sm:text-right">
+              <p className="leading-7">
+                {start} – {end ?? "today"}
+              </p>
+              <p className="font-mono text-xs">{formatDuration(from, to)}</p>
+            </div>
             <div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h3 className="text-lg font-semibold tracking-tight">{name}</h3>
-                {!end && <Badge>Current</Badge>}
-              </div>
+              <h3 className="text-lg font-semibold tracking-tight">{name}</h3>
               <ul className="mt-2 space-y-4">
                 {roles.map(({ title, from, to }) => (
                   <li key={from}>
@@ -63,6 +94,19 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
           </li>
         );
       })}
+      <li className="relative mask-b-from-0% pb-16 pl-8 sm:pl-44">
+        <span
+          aria-hidden="true"
+          className="absolute top-3.5 bottom-0 left-[6px] w-px bg-border sm:left-36"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 border-muted-foreground bg-background sm:left-[calc(9rem-6px)]"
+        />
+        <p className="text-lg tracking-tight text-muted-foreground">
+          {BEFORE_WORK}
+        </p>
+      </li>
     </ol>
   );
 }

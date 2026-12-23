@@ -1,56 +1,82 @@
 import Image from "next/image";
-import { ArrowUpRightIcon, CodeXmlIcon, MailIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CodeXmlIcon,
+  DownloadIcon,
+  GlobeIcon,
+  MailIcon,
+} from "lucide-react";
 
-import { GitHubIcon, LinkedInIcon } from "@/components/brand-icons";
+import {
+  AppleIcon,
+  ChromeIcon,
+  EdgeIcon,
+  GitHubIcon,
+  LinkedInIcon,
+  LinuxIcon,
+  WindowsIcon,
+} from "@/components/brand-icons";
 import { ButtonLink } from "@/components/button-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Timeline } from "@/components/timeline";
+import { Badge } from "@/components/ui/badge";
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@/components/ui/item";
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   EMAIL,
   EMPLOYERS,
   HELVETY_TEXT,
-  INTRO,
   JOB_TITLE,
   LINKS,
-  PROJECTS,
   SITE_NAME,
 } from "@/lib/site";
+import { getProjects } from "@/lib/downloads";
 import logo from "@/public/helvety.svg";
 
-export default function Page() {
+const PLATFORM_ICONS = {
+  windows: WindowsIcon,
+  apple: AppleIcon,
+  linux: LinuxIcon,
+  chrome: ChromeIcon,
+  edge: EdgeIcon,
+  browser: GlobeIcon,
+};
+
+/** Rebuild daily so the duration of the current job stays correct. */
+export const revalidate = 86400;
+
+export default async function Page() {
+  const projects = await getProjects();
+
   return (
     <div className="mx-auto max-w-3xl px-5 py-6 sm:px-8">
       <header>
         <div className="flex justify-end">
           <ThemeToggle />
         </div>
-        <div className="pt-6 pb-16 sm:pt-12 sm:pb-20">
+        <div className="pt-6 sm:pt-12">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             {SITE_NAME}
           </h1>
           <p className="mt-2 text-lg text-balance">{JOB_TITLE}</p>
-          <p className="mt-3 max-w-[52ch] text-pretty text-muted-foreground">
-            {INTRO}
-          </p>
         </div>
       </header>
 
       <main>
-        <Separator />
         <section aria-labelledby="experience" className="py-16 sm:py-20">
           <h2
             id="experience"
             className="mb-10 text-2xl font-semibold tracking-tight"
           >
-            Work experience
+            Work
           </h2>
           <Timeline employers={EMPLOYERS} />
         </section>
@@ -77,43 +103,87 @@ export default function Page() {
               Helvety on GitHub
             </ButtonLink>
           </div>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {PROJECTS.map(({ name, text, slug, source }) => (
-              <Item
-                key={slug}
-                variant="outline"
-                render={<li />}
-                className="flex-nowrap items-start p-4"
-              >
-                <ItemContent>
-                  <ItemTitle className="line-clamp-none text-base">
-                    <h3>
-                      <a
-                        href={`${LINKS.helvety}/solutions/${slug}`}
-                        className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          <ul className="mt-10 grid gap-4">
+            {projects.map(
+              ({
+                name,
+                type,
+                text,
+                features,
+                platforms,
+                slug,
+                get,
+                source,
+              }) => (
+                <li key={slug}>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>
+                        <h3>
+                          <a
+                            href={`${LINKS.helvety}/solutions/${slug}`}
+                            className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                          >
+                            {name}
+                          </a>
+                        </h3>
+                      </CardTitle>
+                      <CardDescription>{text}</CardDescription>
+                      <CardAction>
+                        <Badge variant="secondary">{type}</Badge>
+                      </CardAction>
+                    </CardHeader>
+                    <CardContent className="grid gap-4">
+                      <ul className="grid list-disc gap-x-8 gap-y-1 pl-4 sm:grid-cols-2">
+                        {features.map((feature) => (
+                          <li key={feature}>{feature}</li>
+                        ))}
+                      </ul>
+                      <div className="flex flex-wrap gap-2">
+                        {platforms.map(({ name, icon }) => {
+                          const Icon = PLATFORM_ICONS[icon];
+                          return (
+                            <Badge key={name} variant="outline">
+                              <Icon data-icon="inline-start" />
+                              {name}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex-wrap gap-2">
+                      {get.map(({ label, href, icon, fileType }) => {
+                        const Icon = icon && PLATFORM_ICONS[icon];
+                        const ActionIcon = fileType
+                          ? DownloadIcon
+                          : ArrowUpRightIcon;
+                        return (
+                          <ButtonLink
+                            key={label}
+                            href={href}
+                            aria-label={
+                              fileType ? `Download for ${label}` : undefined
+                            }
+                          >
+                            {Icon && <Icon data-icon="inline-start" />}
+                            {label}
+                            <ActionIcon data-icon="inline-end" />
+                          </ButtonLink>
+                        );
+                      })}
+                      <ButtonLink
+                        href={source}
+                        aria-label={`${name} source code`}
+                        variant="outline"
                       >
-                        {name}
-                      </a>
-                    </h3>
-                  </ItemTitle>
-                  <ItemDescription className="line-clamp-none text-pretty">
-                    {text}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ButtonLink
-                    href={source}
-                    aria-label={`${name} source code`}
-                    variant="ghost"
-                    size="sm"
-                    className="-mr-2"
-                  >
-                    <CodeXmlIcon data-icon="inline-start" />
-                    Source
-                  </ButtonLink>
-                </ItemActions>
-              </Item>
-            ))}
+                        <CodeXmlIcon data-icon="inline-start" />
+                        Source
+                      </ButtonLink>
+                    </CardFooter>
+                  </Card>
+                </li>
+              )
+            )}
           </ul>
         </section>
       </main>

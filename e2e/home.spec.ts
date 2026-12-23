@@ -37,8 +37,21 @@ test("shows all content without errors", async ({ page }) => {
     for (const { title } of roles)
       await expect(employer.getByText(title, { exact: true })).toBeVisible();
   }
-  for (const { name, source } of PROJECTS) {
+  for (const { name, get, source } of PROJECTS) {
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    for (const { label, href, fileType } of get) {
+      const link = page.getByRole("link", {
+        name: fileType ? `Download for ${label}` : label,
+        exact: true,
+      });
+      const actual = await link.getAttribute("href");
+      // Falls back to the release page when GitHub is unavailable.
+      if (fileType && actual !== href)
+        expect(actual).toMatch(
+          new RegExp(`/releases/download/.+${fileType.replace(".", "\\.")}$`)
+        );
+      else expect(actual).toBe(href);
+    }
     await expect(
       page.getByRole("link", { name: `${name} source code` })
     ).toHaveAttribute("href", source);
@@ -74,6 +87,21 @@ test("follows the system theme and can be toggled", async ({ page }) => {
   await expect(html).not.toHaveClass(/dark/);
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);
+});
+
+test("follows a light system theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/light/);
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+
+test("falls back to dark without a theme script", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await context.close();
 });
 
 test("serves metadata files", async ({ request }) => {

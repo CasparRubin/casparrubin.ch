@@ -47,13 +47,15 @@ using `test:ci`.
 One static page in `app/page.tsx`: a work experience timeline and the open
 source projects of Helvety. Built with **[shadcn/ui](https://ui.shadcn.com/)**
 (Base UI, Nova style, neutral colours) on **Tailwind CSS**, set in Geist
-(`next/font`), with light and dark themes (`next-themes`). Deployed with
-**Vercel** (`@vercel/analytics`).
+(`next/font`), with light and dark themes (`next-themes`) that follow the system
+and fall back to dark. Deployed with **Vercel** (`@vercel/analytics`).
 
 - `components/ui/`: shadcn components. Add more with
   `bunx --bun shadcn@latest add <name>`.
 - `components/timeline.tsx`: the timeline. shadcn has no timeline component, so
   this one is built from its tokens.
+- `lib/downloads.ts`: looks up the installers of the newest Screen Tools release
+  on GitHub, refreshed hourly.
 - `lib/site.ts`: all page content, metadata and JSON-LD. `llms.txt`, the sitemap
   and the manifest are generated from it. Update `SITE_LAST_MODIFIED` when the
   content changes.
