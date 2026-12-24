@@ -13,6 +13,11 @@ function Month({ value }: { value: string }) {
   );
 }
 
+/** Marks the current job, brighter than the past dates around it. */
+function Today() {
+  return <span className="font-semibold text-foreground">today</span>;
+}
+
 /** Length of a period such as "2y & 2m", counting both the first and last month. */
 function formatDuration(from: string, to?: string) {
   const start = new Date(`${from}-01`);
@@ -34,7 +39,7 @@ function formatDuration(from: string, to?: string) {
 export function Timeline({ employers }: { employers: readonly Employer[] }) {
   return (
     <ol>
-      {employers.map(({ name, roles }) => {
+      {employers.map(({ name, unit, roles }) => {
         const { from } = roles[roles.length - 1];
         const { to } = roles[0];
         const start = from.slice(0, 4);
@@ -73,19 +78,31 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
             </span>
             <div className="hidden text-sm text-muted-foreground tabular-nums sm:block sm:text-right">
               <p className="leading-7">
-                {start} – {end ?? "today"}
+                {start} – {end ?? <Today />}
               </p>
               <p className="font-mono text-xs">{formatDuration(from, to)}</p>
             </div>
             <div>
               <h3 className="text-lg font-semibold tracking-tight">{name}</h3>
-              <ul className="mt-2 space-y-4">
+              <p className="text-sm text-pretty text-muted-foreground">
+                {unit.join(" / ")}
+              </p>
+              <ul className="mt-4 space-y-4 md:space-y-2">
                 {roles.map(({ title, from, to }) => (
-                  <li key={from}>
+                  <li
+                    key={from}
+                    className="md:flex md:items-baseline md:justify-between md:gap-6"
+                  >
                     <p>{title}</p>
-                    <p className="text-sm text-muted-foreground tabular-nums">
+                    {/* A single role has the same dates as the left column. */}
+                    <p
+                      className={cn(
+                        "mt-1 font-mono text-xs whitespace-nowrap text-muted-foreground md:mt-0",
+                        roles.length === 1 && "sm:hidden"
+                      )}
+                    >
                       <Month value={from} /> –{" "}
-                      {to ? <Month value={to} /> : "today"}
+                      {to ? <Month value={to} /> : <Today />}
                     </p>
                   </li>
                 ))}
@@ -94,17 +111,20 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
           </li>
         );
       })}
-      <li className="relative mask-b-from-0% pb-16 pl-8 sm:pl-44">
+      <li className="relative pb-24 pl-8 sm:pl-44">
         <span
           aria-hidden="true"
-          className="absolute top-3.5 bottom-0 left-[6px] w-px bg-border sm:left-36"
+          className="absolute top-3.5 bottom-0 left-[6px] w-px mask-b-from-0% bg-border sm:left-36"
         />
         <span
           aria-hidden="true"
           className="absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 border-muted-foreground bg-background sm:left-[calc(9rem-6px)]"
         />
         <p className="text-lg tracking-tight text-muted-foreground">
-          {BEFORE_WORK}
+          {BEFORE_WORK.title}
+        </p>
+        <p className="text-sm text-pretty text-muted-foreground">
+          Jobs alongside: {BEFORE_WORK.employers.join(" / ")}
         </p>
       </li>
     </ol>

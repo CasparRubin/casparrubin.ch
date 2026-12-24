@@ -54,6 +54,9 @@ and fall back to dark. Deployed with **Vercel** (`@vercel/analytics`).
   `bunx --bun shadcn@latest add <name>`.
 - `components/timeline.tsx`: the timeline. shadcn has no timeline component, so
   this one is built from its tokens.
+- `components/logo-carousel.tsx`: an endless strip of company logos, animated in
+  CSS only. The files are in `public/logos/`, their sizes in `lib/site.ts`. The
+  logos belong to their owners.
 - `lib/downloads.ts`: looks up the installers of the newest Screen Tools release
   on GitHub, refreshed hourly.
 - `lib/site.ts`: all page content, metadata and JSON-LD. `llms.txt`, the sitemap

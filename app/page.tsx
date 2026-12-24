@@ -1,34 +1,18 @@
 import Image from "next/image";
-import {
-  ArrowUpRightIcon,
-  CodeXmlIcon,
-  DownloadIcon,
-  GlobeIcon,
-  MailIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, MailIcon } from "lucide-react";
 
 import {
   AppleIcon,
   ChromeIcon,
-  EdgeIcon,
   GitHubIcon,
   LinkedInIcon,
   LinuxIcon,
   WindowsIcon,
 } from "@/components/brand-icons";
 import { ButtonLink } from "@/components/button-link";
+import { LogoCarousel } from "@/components/logo-carousel";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Timeline } from "@/components/timeline";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   EMAIL,
@@ -46,8 +30,6 @@ const PLATFORM_ICONS = {
   apple: AppleIcon,
   linux: LinuxIcon,
   chrome: ChromeIcon,
-  edge: EdgeIcon,
-  browser: GlobeIcon,
 };
 
 /** Rebuild daily so the duration of the current job stays correct. */
@@ -72,23 +54,24 @@ export default async function Page() {
 
       <main>
         <section aria-labelledby="experience" className="py-16 sm:py-20">
-          <h2
-            id="experience"
-            className="mb-10 text-2xl font-semibold tracking-tight"
-          >
-            Work
+          <h2 id="experience" className="text-2xl font-semibold tracking-tight">
+            Where I’ve worked
           </h2>
+          <div className="pt-8 pb-14">
+            <LogoCarousel />
+          </div>
           <Timeline employers={EMPLOYERS} />
         </section>
 
         <Separator />
         <section aria-labelledby="helvety" className="py-16 sm:py-20">
-          <h2 id="helvety" className="text-2xl font-semibold tracking-tight">
+          {/* Only for screen readers and search engines. */}
+          <h2 id="helvety" className="sr-only">
             Open source
           </h2>
           <a
             href={LINKS.helvety}
-            className="mt-8 block w-fit rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="block w-fit rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Image src={logo} alt="Helvety" className="w-48 rounded-lg" />
           </a>
@@ -103,87 +86,56 @@ export default async function Page() {
               Helvety on GitHub
             </ButtonLink>
           </div>
-          <ul className="mt-10 grid gap-4">
-            {projects.map(
-              ({
-                name,
-                type,
-                text,
-                features,
-                platforms,
-                slug,
-                get,
-                source,
-              }) => (
-                <li key={slug}>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>
-                        <h3>
-                          <a
-                            href={`${LINKS.helvety}/solutions/${slug}`}
-                            className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                          >
-                            {name}
-                          </a>
-                        </h3>
-                      </CardTitle>
-                      <CardDescription>{text}</CardDescription>
-                      <CardAction>
-                        <Badge variant="secondary">{type}</Badge>
-                      </CardAction>
-                    </CardHeader>
-                    <CardContent className="grid gap-4">
-                      <ul className="grid list-disc gap-x-8 gap-y-1 pl-4 sm:grid-cols-2">
-                        {features.map((feature) => (
-                          <li key={feature}>{feature}</li>
-                        ))}
-                      </ul>
-                      <div className="flex flex-wrap gap-2">
-                        {platforms.map(({ name, icon }) => {
-                          const Icon = PLATFORM_ICONS[icon];
-                          return (
-                            <Badge key={name} variant="outline">
-                              <Icon data-icon="inline-start" />
-                              {name}
-                            </Badge>
-                          );
-                        })}
-                      </div>
-                    </CardContent>
-                    <CardFooter className="flex-wrap gap-2">
-                      {get.map(({ label, href, icon, fileType }) => {
-                        const Icon = icon && PLATFORM_ICONS[icon];
-                        const ActionIcon = fileType
-                          ? DownloadIcon
-                          : ArrowUpRightIcon;
-                        return (
-                          <ButtonLink
-                            key={label}
-                            href={href}
-                            aria-label={
-                              fileType ? `Download for ${label}` : undefined
-                            }
-                          >
-                            {Icon && <Icon data-icon="inline-start" />}
-                            {label}
-                            <ActionIcon data-icon="inline-end" />
-                          </ButtonLink>
-                        );
-                      })}
+          <ul className="mt-12 divide-y border-t">
+            {projects.map(({ name, type, text, slug, get, source }) => (
+              <li key={slug} className="py-6 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+                  <h3 className="text-lg font-semibold tracking-tight">
+                    <a
+                      href={`${LINKS.helvety}/solutions/${slug}`}
+                      className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {name}
+                    </a>
+                  </h3>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {type}
+                  </p>
+                </div>
+                <p className="mt-1 max-w-[60ch] text-sm text-pretty text-muted-foreground">
+                  {text}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {get.map(({ label, href, icon, fileType }) => {
+                    const Icon = icon ? PLATFORM_ICONS[icon] : ArrowUpRightIcon;
+                    return (
                       <ButtonLink
-                        href={source}
-                        aria-label={`${name} source code`}
+                        key={label}
+                        href={href}
+                        aria-label={
+                          fileType ? `Download for ${label}` : undefined
+                        }
                         variant="outline"
+                        size="default"
                       >
-                        <CodeXmlIcon data-icon="inline-start" />
-                        Source
+                        <Icon data-icon="inline-start" />
+                        {label}
                       </ButtonLink>
-                    </CardFooter>
-                  </Card>
-                </li>
-              )
-            )}
+                    );
+                  })}
+                  <ButtonLink
+                    href={source}
+                    aria-label={`${name} source code`}
+                    variant="ghost"
+                    size="default"
+                    className="text-muted-foreground"
+                  >
+                    <GitHubIcon data-icon="inline-start" />
+                    Source
+                  </ButtonLink>
+                </div>
+              </li>
+            ))}
           </ul>
         </section>
       </main>

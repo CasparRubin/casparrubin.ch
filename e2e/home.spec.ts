@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  BEFORE_WORK,
   EMAIL,
   EMPLOYERS,
   LINKS,
@@ -30,13 +31,15 @@ test("shows all content without errors", async ({ page }) => {
     await expect(link).toHaveText("");
   }
 
-  for (const { name, roles } of EMPLOYERS) {
+  for (const { name, unit, roles } of EMPLOYERS) {
     const employer = page
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name }) });
+    await expect(employer.getByText(unit.join(" / "))).toBeVisible();
     for (const { title } of roles)
       await expect(employer.getByText(title, { exact: true })).toBeVisible();
   }
+  await expect(page.getByText(BEFORE_WORK.employers.join(" / "))).toBeVisible();
   for (const { name, get, source } of PROJECTS) {
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
     for (const { label, href, fileType } of get) {

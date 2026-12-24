@@ -1,4 +1,5 @@
 import {
+  BEFORE_WORK,
   DESCRIPTION,
   EMAIL,
   EMPLOYERS,
@@ -13,10 +14,10 @@ export const dynamic = "force-static";
 
 /** Plain-text version of the page for AI crawlers, see llmstxt.org. */
 export async function GET() {
-  const jobs = EMPLOYERS.flatMap(({ name, roles }) =>
+  const jobs = EMPLOYERS.flatMap(({ name, unit, roles }) =>
     roles.map(
       ({ title, from, to }) =>
-        `- ${name}: ${title} (${from} to ${to ?? "today"})`
+        `- ${name} (${unit.join(" / ")}): ${title} (${from} to ${to ?? "today"})`
     )
   );
   const projects = (await getProjects()).map(
@@ -28,7 +29,7 @@ export async function GET() {
     [
       `# ${SITE_NAME}`,
       `> ${DESCRIPTION}`,
-      `## Work\n\n${jobs.join("\n")}`,
+      `## Where I’ve worked\n\n${jobs.join("\n")}\n- During studies: ${BEFORE_WORK.employers.join(", ")}`,
       `## Open source\n\n${HELVETY_TEXT}\n\n${projects.join("\n")}`,
       [
         "## Links\n",

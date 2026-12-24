@@ -4,7 +4,7 @@ export const SITE_NAME = "Caspar Camille Rubin";
 export const JOB_TITLE = "Software Architect & Process Automation Engineer";
 export const EMAIL = "caspar@helvety.com";
 /** ISO date updated when public site content changes. */
-export const SITE_LAST_MODIFIED = "2026-12-23";
+export const SITE_LAST_MODIFIED = "2026-12-24";
 
 export const PAGE_TITLE = `${SITE_NAME} | Software Architect in Basel`;
 
@@ -29,16 +29,23 @@ type Role = {
   to?: string;
 };
 
-export type Employer = { name: string; roles: readonly Role[] };
+export type Employer = {
+  name: string;
+  /** Where in the company, from the largest unit to the smallest. */
+  unit: readonly string[];
+  roles: readonly Role[];
+};
 
 /** Employers and their roles, newest first. */
 export const EMPLOYERS: readonly Employer[] = [
   {
     name: "University of Zürich",
+    unit: ["Faculty of Medicine"],
     roles: [{ title: "Software & Automation Engineer", from: "2026-08" }],
   },
   {
     name: "ETH Zürich",
+    unit: ["IT Services", "Corporate Centre", "Portfolio Management"],
     roles: [
       {
         title: "Software & Automation Engineer",
@@ -49,6 +56,11 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "University Hospital Basel",
+    unit: [
+      "Digitalisation & ICT",
+      "Platform Services",
+      "Communication & Collaboration",
+    ],
     roles: [
       { title: "System Engineer M365", from: "2023-10", to: "2024-06" },
       { title: "System Engineer SharePoint", from: "2020-11", to: "2023-10" },
@@ -56,6 +68,7 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "Kilchenmann AG",
+    unit: ["Client: Novartis AG", "Unified Communications & Collaboration"],
     roles: [
       {
         title: "IT Project Manager & Frontend Developer",
@@ -71,16 +84,33 @@ export const EMPLOYERS: readonly Employer[] = [
   },
 ];
 
+/**
+ * Logos in the carousel. The display size in pixels is tuned so that all of
+ * them look equally large. The widths add up to a multiple of 4, so that the
+ * loop restarts on a whole screen pixel at 125% and 150% display scaling too.
+ */
+export const LOGOS = [
+  { src: "/logos/uzh.svg", width: 103, height: 35 },
+  { src: "/logos/eth.svg", width: 120, height: 20 },
+  { src: "/logos/usb.svg", width: 146, height: 25 },
+  { src: "/logos/kilchenmann.svg", width: 118, height: 27 },
+  { src: "/logos/novartis.svg", width: 133, height: 20 },
+  { src: "/logos/lonza.svg", width: 116, height: 25 },
+] as const;
+
 /** Fades out at the end of the timeline. */
-export const BEFORE_WORK = "Studies";
+export const BEFORE_WORK = {
+  title: "Studies",
+  /** Jobs held during the studies. */
+  employers: ["Lonza AG", "Radio Rottu Oberwallis", "Mengis AG"],
+} as const;
 
 export const SCREEN_TOOLS_RELEASE = {
   page: "https://github.com/Helvety-by-Rubin/Screen-Tools/releases/latest",
   api: "https://api.github.com/repos/Helvety-by-Rubin/Screen-Tools/releases/latest",
 } as const;
 
-type PlatformIcon =
-  "windows" | "apple" | "linux" | "chrome" | "edge" | "browser";
+type PlatformIcon = "windows" | "apple" | "linux" | "chrome";
 
 type GetLink = {
   label: string;
@@ -94,8 +124,6 @@ export type Project = {
   name: string;
   type: string;
   text: string;
-  features: readonly string[];
-  platforms: readonly { name: string; icon: PlatformIcon }[];
   /** The page under helvety.com/solutions. */
   slug: string;
   get: readonly GetLink[];
@@ -107,17 +135,6 @@ export const PROJECTS: readonly Project[] = [
     name: "Screen Tools",
     type: "Desktop app",
     text: "Take screenshots, edit them and draw on the live screen. Captures and edits stay on your device.",
-    features: [
-      "Freeze the screen and select a region with zoom and a magnifier",
-      "Draw shapes, arrows and freehand on the live desktop",
-      "Crop, blur, highlight and annotate in the built-in editor",
-      "Browse all captures in a gallery grouped by date",
-    ],
-    platforms: [
-      { name: "Windows 10/11", icon: "windows" },
-      { name: "macOS 12+ (Apple Silicon)", icon: "apple" },
-      { name: "Linux (X11)", icon: "linux" },
-    ],
     slug: "helvety-screen-tools",
     get: [
       {
@@ -144,14 +161,7 @@ export const PROJECTS: readonly Project[] = [
   {
     name: "PDF Tools",
     type: "Web app",
-    text: "Put PDFs together and rearrange their pages. Files never leave your browser.",
-    features: [
-      "Merge PDFs and images into one document",
-      "Reorder pages by dragging their thumbnails",
-      "Rotate pages or extract them as separate PDFs",
-      "Up to 100 MB and 200 pages per file",
-    ],
-    platforms: [{ name: "Any modern browser", icon: "browser" }],
+    text: "Privacy-focused PDF editing: put PDFs together and rearrange their pages. Files never leave your browser.",
     slug: "helvety-pdf",
     get: [{ label: "Open PDF Tools", href: "https://helvety.com/pdf" }],
     source: "https://github.com/CasparRubin/helvety",
@@ -160,20 +170,11 @@ export const PROJECTS: readonly Project[] = [
     name: "Power Platform Configurator",
     type: "Browser extension",
     text: "Take control of the Power Automate designer and of model-driven Power Apps forms.",
-    features: [
-      "Always open flows in the classic or the new designer",
-      "Turn off the Power Automate survey prompt",
-      "Reveal hidden tabs, sections and controls on forms",
-      "Enable disabled controls on forms",
-    ],
-    platforms: [
-      { name: "Google Chrome 111+", icon: "chrome" },
-      { name: "Microsoft Edge", icon: "edge" },
-    ],
     slug: "helvety-power-platform-configurator",
     get: [
       {
-        label: "Add to Chrome",
+        label: "Add to Chrome / Edge",
+        icon: "chrome",
         href: "https://chromewebstore.google.com/detail/power-platform-configurat/mdneakhceachnimmejciaehnfjfabang",
       },
     ],
