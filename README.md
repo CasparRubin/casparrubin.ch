@@ -5,7 +5,6 @@ Personal website of Caspar Camille Rubin.
 [![Next.js](https://img.shields.io/badge/Next.js_16-000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React_19-58c4dc?logo=react&logoColor=white)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0f172a?logo=tailwindcss&logoColor=38bdf8)](https://tailwindcss.com/)
-[![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?logo=shadcnui&logoColor=white)](https://ui.shadcn.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-2ead33?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Prettier](https://img.shields.io/badge/Prettier-1a2c34?logo=prettier&logoColor=white)](https://prettier.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript_6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -44,21 +43,15 @@ using `test:ci`.
 
 ## Stack notes
 
-One static page in `app/page.tsx`: a work experience timeline and the open
-source projects of Helvety. Built with **[shadcn/ui](https://ui.shadcn.com/)**
-(Base UI, Nova style, neutral colours) on **Tailwind CSS**, set in Geist
-(`next/font`), with light and dark themes (`next-themes`) that follow the system
-and fall back to dark. Deployed with **Vercel** (`@vercel/analytics`).
+One static page in `app/page.tsx`: a work experience timeline and a section
+about Helvety. Built with **Tailwind CSS** and set in Geist (`next/font`),
+always dark. Deployed with **Vercel** (`@vercel/analytics`).
 
-- `components/ui/`: shadcn components. Add more with
-  `bunx --bun shadcn@latest add <name>`.
-- `components/timeline.tsx`: the timeline. shadcn has no timeline component, so
-  this one is built from its tokens.
-- `components/logo-carousel.tsx`: an endless strip of company logos, animated in
-  CSS only. The files are in `public/logos/`, their sizes in `lib/site.ts`. The
-  logos belong to their owners.
-- `lib/downloads.ts`: looks up the installers of the newest Screen Tools release
-  on GitHub, refreshed hourly.
+- `components/timeline.tsx`: the timeline.
+- `components/logo-carousel.tsx`: the logo of the current employer next to an
+  endless strip of past ones, animated in CSS only. The files are in
+  `public/logos/`, their sizes in `lib/site.ts`. The logos belong to their
+  owners.
 - `lib/site.ts`: all page content, metadata and JSON-LD. `llms.txt`, the sitemap
   and the manifest are generated from it. Update `SITE_LAST_MODIFIED` when the
   content changes.

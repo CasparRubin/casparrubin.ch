@@ -1,5 +1,4 @@
-import { cn } from "@/lib/utils";
-import { BEFORE_WORK, type Employer } from "@/lib/site";
+import type { Employer } from "@/lib/site";
 
 const monthFormat = new Intl.DateTimeFormat("en", {
   month: "short",
@@ -56,10 +55,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
             />
             <span
               aria-hidden="true"
-              className={cn(
-                "absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 bg-background ring-4 ring-background sm:left-[calc(9rem-6px)]",
-                end ? "border-muted-foreground" : "border-transparent"
-              )}
+              className={`absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 bg-background ring-4 ring-background sm:left-[calc(9rem-6px)] ${end ? "border-muted-foreground" : "border-transparent"}`}
             >
               {!end && (
                 <svg
@@ -96,10 +92,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
                     <p>{title}</p>
                     {/* A single role has the same dates as the left column. */}
                     <p
-                      className={cn(
-                        "mt-1 font-mono text-xs whitespace-nowrap text-muted-foreground md:mt-0",
-                        roles.length === 1 && "sm:hidden"
-                      )}
+                      className={`mt-1 font-mono text-xs whitespace-nowrap text-muted-foreground md:mt-0 ${roles.length === 1 ? "sm:hidden" : ""}`}
                     >
                       <Month value={from} /> –{" "}
                       {to ? <Month value={to} /> : <Today />}
@@ -120,12 +113,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
           aria-hidden="true"
           className="absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 border-muted-foreground bg-background sm:left-[calc(9rem-6px)]"
         />
-        <p className="text-lg tracking-tight text-muted-foreground">
-          {BEFORE_WORK.title}
-        </p>
-        <p className="text-sm text-pretty text-muted-foreground">
-          Jobs alongside: {BEFORE_WORK.employers.join(" / ")}
-        </p>
+        <p className="text-lg tracking-tight text-muted-foreground">Studies</p>
       </li>
     </ol>
   );

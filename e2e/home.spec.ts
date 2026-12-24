@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  BEFORE_WORK,
   EMAIL,
   EMPLOYERS,
   LINKS,
   PAGE_TITLE,
-  PROJECTS,
   SITE_NAME,
   SITE_URL,
 } from "../lib/site";
@@ -39,26 +37,15 @@ test("shows all content without errors", async ({ page }) => {
     for (const { title } of roles)
       await expect(employer.getByText(title, { exact: true })).toBeVisible();
   }
-  await expect(page.getByText(BEFORE_WORK.employers.join(" / "))).toBeVisible();
-  for (const { name, get, source } of PROJECTS) {
-    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
-    for (const { label, href, fileType } of get) {
-      const link = page.getByRole("link", {
-        name: fileType ? `Download for ${label}` : label,
-        exact: true,
-      });
-      const actual = await link.getAttribute("href");
-      // Falls back to the release page when GitHub is unavailable.
-      if (fileType && actual !== href)
-        expect(actual).toMatch(
-          new RegExp(`/releases/download/.+${fileType.replace(".", "\\.")}$`)
-        );
-      else expect(actual).toBe(href);
-    }
-    await expect(
-      page.getByRole("link", { name: `${name} source code` })
-    ).toHaveAttribute("href", source);
-  }
+  await expect(page.getByText("Studies", { exact: true })).toBeVisible();
+  for (const [name, href] of [
+    ["helvety.com", LINKS.helvety],
+    ["Helvety on GitHub", LINKS.helvetyGithub],
+  ])
+    await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "href",
+      href
+    );
   expect(errors).toEqual([]);
 });
 
@@ -80,31 +67,17 @@ for (const width of [320, 390, 639, 640, 768, 1280, 2560]) {
   });
 }
 
-test("follows the system theme and can be toggled", async ({ page }) => {
-  const html = page.locator("html");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await expect(html).toHaveClass(/dark/);
-
-  await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(html).not.toHaveClass(/dark/);
-  await page.reload();
-  await expect(html).not.toHaveClass(/dark/);
-});
-
-test("follows a light system theme", async ({ page }) => {
+test("is dark even with a light system theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/light/);
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-});
-
-test("falls back to dark without a theme script", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await context.close();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(10, 10, 10)"
+  );
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute(
+    "content",
+    "dark"
+  );
 });
 
 test("serves metadata files", async ({ request }) => {

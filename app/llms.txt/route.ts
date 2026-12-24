@@ -1,5 +1,4 @@
 import {
-  BEFORE_WORK,
   DESCRIPTION,
   EMAIL,
   EMPLOYERS,
@@ -8,29 +7,24 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
-import { getProjects } from "@/lib/downloads";
 
 export const dynamic = "force-static";
 
 /** Plain-text version of the page for AI crawlers, see llmstxt.org. */
-export async function GET() {
+export function GET() {
   const jobs = EMPLOYERS.flatMap(({ name, unit, roles }) =>
     roles.map(
       ({ title, from, to }) =>
         `- ${name} (${unit.join(" / ")}): ${title} (${from} to ${to ?? "today"})`
     )
   );
-  const projects = (await getProjects()).map(
-    ({ name, text, slug, get, source }) =>
-      `- [${name}](${LINKS.helvety}/solutions/${slug}): ${text} ${get.map(({ label, href }) => `[${label}](${href})`).join(", ")}, [Source](${source})`
-  );
 
   return new Response(
     [
       `# ${SITE_NAME}`,
       `> ${DESCRIPTION}`,
-      `## Where I’ve worked\n\n${jobs.join("\n")}\n- During studies: ${BEFORE_WORK.employers.join(", ")}`,
-      `## Open source\n\n${HELVETY_TEXT}\n\n${projects.join("\n")}`,
+      `## Where I’ve worked\n\n${jobs.join("\n")}`,
+      `## Open source\n\n${HELVETY_TEXT}`,
       [
         "## Links\n",
         `- [Website](${SITE_URL})`,

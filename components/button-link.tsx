@@ -1,19 +1,22 @@
 import type { ComponentProps } from "react";
-import type { VariantProps } from "class-variance-authority";
 
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+const VARIANTS = {
+  primary: "border-transparent bg-primary text-background hover:bg-primary/80",
+  outline: "border-input bg-input/30 hover:bg-input/50",
+};
 
-/** A plain link that looks like a shadcn button. */
+/** A link that looks like a button. Square if it only has an icon. */
 export function ButtonLink({
-  className,
-  variant,
-  size = "lg",
+  variant = "outline",
+  iconOnly = false,
   ...props
-}: ComponentProps<"a"> & VariantProps<typeof buttonVariants>) {
+}: Omit<ComponentProps<"a">, "className"> & {
+  variant?: keyof typeof VARIANTS;
+  iconOnly?: boolean;
+}) {
   return (
     <a
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px [&_svg]:size-4 [&_svg]:shrink-0 ${iconOnly ? "w-9" : "px-2.5"} ${VARIANTS[variant]}`}
       {...props}
     />
   );

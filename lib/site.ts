@@ -9,7 +9,7 @@ export const SITE_LAST_MODIFIED = "2026-12-24";
 export const PAGE_TITLE = `${SITE_NAME} | Software Architect in Basel`;
 
 export const DESCRIPTION =
-  "Caspar Rubin is a software architect and process automation engineer in Basel, Switzerland. Work experience and open source software by Helvety.";
+  "Caspar Rubin is a software architect and process automation engineer in Basel, Switzerland. Works at the University of Zürich and is the founder of Helvety.";
 
 export const HELVETY_TEXT =
   "Helvety is my private startup, built in my free time: local-first software, engineered in Switzerland. No accounts, no uploads, no analytics. Every tool is free and licensed under AGPL-3.0.";
@@ -84,103 +84,26 @@ export const EMPLOYERS: readonly Employer[] = [
   },
 ];
 
+export type Logo = { src: string; width: number; height: number };
+
+/** Stands still next to the carousel, as wide as the dates in the timeline. */
+export const CURRENT_LOGO: Logo = {
+  src: "/logos/uzh.svg",
+  width: 112,
+  height: 38,
+};
+
 /**
- * Logos in the carousel. The display size in pixels is tuned so that all of
- * them look equally large. The widths add up to a multiple of 4, so that the
- * loop restarts on a whole screen pixel at 125% and 150% display scaling too.
+ * Past employers in the carousel. The display size in pixels is tuned so that
+ * all of them look equally large. The widths add up to a multiple of 4, so that
+ * the loop restarts on a whole screen pixel at 125% and 150% display scaling
+ * too.
  */
-export const LOGOS = [
-  { src: "/logos/uzh.svg", width: 103, height: 35 },
+export const PAST_LOGOS: readonly Logo[] = [
   { src: "/logos/eth.svg", width: 120, height: 20 },
   { src: "/logos/usb.svg", width: 146, height: 25 },
   { src: "/logos/kilchenmann.svg", width: 118, height: 27 },
-  { src: "/logos/novartis.svg", width: 133, height: 20 },
   { src: "/logos/lonza.svg", width: 116, height: 25 },
-] as const;
-
-/** Fades out at the end of the timeline. */
-export const BEFORE_WORK = {
-  title: "Studies",
-  /** Jobs held during the studies. */
-  employers: ["Lonza AG", "Radio Rottu Oberwallis", "Mengis AG"],
-} as const;
-
-export const SCREEN_TOOLS_RELEASE = {
-  page: "https://github.com/Helvety-by-Rubin/Screen-Tools/releases/latest",
-  api: "https://api.github.com/repos/Helvety-by-Rubin/Screen-Tools/releases/latest",
-} as const;
-
-type PlatformIcon = "windows" | "apple" | "linux" | "chrome";
-
-type GetLink = {
-  label: string;
-  href: string;
-  icon?: PlatformIcon;
-  /** Links to this file of the newest release, see `lib/downloads.ts`. */
-  fileType?: string;
-};
-
-export type Project = {
-  name: string;
-  type: string;
-  text: string;
-  /** The page under helvety.com/solutions. */
-  slug: string;
-  get: readonly GetLink[];
-  source: string;
-};
-
-export const PROJECTS: readonly Project[] = [
-  {
-    name: "Screen Tools",
-    type: "Desktop app",
-    text: "Take screenshots, edit them and draw on the live screen. Captures and edits stay on your device.",
-    slug: "helvety-screen-tools",
-    get: [
-      {
-        label: "Windows",
-        href: SCREEN_TOOLS_RELEASE.page,
-        icon: "windows",
-        fileType: "-setup.exe",
-      },
-      {
-        label: "macOS",
-        href: SCREEN_TOOLS_RELEASE.page,
-        icon: "apple",
-        fileType: ".dmg",
-      },
-      {
-        label: "Linux",
-        href: SCREEN_TOOLS_RELEASE.page,
-        icon: "linux",
-        fileType: ".AppImage",
-      },
-    ],
-    source: "https://github.com/Helvety-by-Rubin/Screen-Tools",
-  },
-  {
-    name: "PDF Tools",
-    type: "Web app",
-    text: "Privacy-focused PDF editing: put PDFs together and rearrange their pages. Files never leave your browser.",
-    slug: "helvety-pdf",
-    get: [{ label: "Open PDF Tools", href: "https://helvety.com/pdf" }],
-    source: "https://github.com/CasparRubin/helvety",
-  },
-  {
-    name: "Power Platform Configurator",
-    type: "Browser extension",
-    text: "Take control of the Power Automate designer and of model-driven Power Apps forms.",
-    slug: "helvety-power-platform-configurator",
-    get: [
-      {
-        label: "Add to Chrome / Edge",
-        icon: "chrome",
-        href: "https://chromewebstore.google.com/detail/power-platform-configurat/mdneakhceachnimmejciaehnfjfabang",
-      },
-    ],
-    source:
-      "https://github.com/Helvety-by-Rubin/Chromium-Browser-Extension-Power-Platform-Tools",
-  },
 ];
 
 const PERSON_ID = `${SITE_URL}/#person`;
@@ -218,6 +141,13 @@ export const JSON_LD = {
       familyName: "Rubin",
       alternateName: ["Caspar Rubin", "Cäspi", "Cämi", "Lili"],
       jobTitle: JOB_TITLE,
+      knowsAbout: [
+        "Software architecture",
+        "Process automation",
+        "Microsoft 365",
+        "SharePoint",
+        "Frontend development",
+      ],
       description: DESCRIPTION,
       url: SITE_URL,
       email: `mailto:${EMAIL}`,
