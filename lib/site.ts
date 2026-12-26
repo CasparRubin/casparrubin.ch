@@ -4,7 +4,7 @@ export const SITE_NAME = "Caspar Camille Rubin";
 export const JOB_TITLE = "Software Architect & Process Automation Engineer";
 export const EMAIL = "caspar@helvety.com";
 /** ISO date updated when public site content changes. */
-export const SITE_LAST_MODIFIED = "2026-12-24";
+export const SITE_LAST_MODIFIED = "2026-12-26";
 
 export const PAGE_TITLE = `${SITE_NAME} | Software Architect in Basel`;
 
@@ -29,8 +29,15 @@ type Role = {
   to?: string;
 };
 
+/**
+ * The display size in pixels is tuned so that the past logos look equally large
+ * and the current one stands out.
+ */
+type Logo = { src: string; width: number; height: number };
+
 export type Employer = {
   name: string;
+  logo: Logo;
   /** Where in the company, from the largest unit to the smallest. */
   unit: readonly string[];
   roles: readonly Role[];
@@ -40,11 +47,13 @@ export type Employer = {
 export const EMPLOYERS: readonly Employer[] = [
   {
     name: "University of Zürich",
+    logo: { src: "/logos/uzh.svg", width: 120, height: 41 },
     unit: ["Faculty of Medicine"],
     roles: [{ title: "Software & Automation Engineer", from: "2026-08" }],
   },
   {
     name: "ETH Zürich",
+    logo: { src: "/logos/eth.svg", width: 90, height: 15 },
     unit: ["IT Services", "Corporate Centre", "Portfolio Management"],
     roles: [
       {
@@ -56,6 +65,7 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "University Hospital Basel",
+    logo: { src: "/logos/usb.svg", width: 110, height: 19 },
     unit: [
       "Digitalisation & ICT",
       "Platform Services",
@@ -68,6 +78,7 @@ export const EMPLOYERS: readonly Employer[] = [
   },
   {
     name: "Kilchenmann AG",
+    logo: { src: "/logos/kilchenmann.svg", width: 89, height: 20 },
     unit: ["Client: Novartis AG", "Unified Communications & Collaboration"],
     roles: [
       {
@@ -82,28 +93,6 @@ export const EMPLOYERS: readonly Employer[] = [
       },
     ],
   },
-];
-
-export type Logo = { src: string; width: number; height: number };
-
-/** Stands still next to the carousel, as wide as the dates in the timeline. */
-export const CURRENT_LOGO: Logo = {
-  src: "/logos/uzh.svg",
-  width: 112,
-  height: 38,
-};
-
-/**
- * Past employers in the carousel. The display size in pixels is tuned so that
- * all of them look equally large. The widths add up to a multiple of 4, so that
- * the loop restarts on a whole screen pixel at 125% and 150% display scaling
- * too.
- */
-export const PAST_LOGOS: readonly Logo[] = [
-  { src: "/logos/eth.svg", width: 120, height: 20 },
-  { src: "/logos/usb.svg", width: 146, height: 25 },
-  { src: "/logos/kilchenmann.svg", width: 118, height: 27 },
-  { src: "/logos/lonza.svg", width: 116, height: 25 },
 ];
 
 const PERSON_ID = `${SITE_URL}/#person`;

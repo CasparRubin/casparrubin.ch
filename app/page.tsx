@@ -7,7 +7,6 @@ import {
   LinkedInIcon,
   MailIcon,
 } from "@/components/icons";
-import { LogoCarousel } from "@/components/logo-carousel";
 import { Timeline } from "@/components/timeline";
 import {
   EMAIL,
@@ -36,13 +35,10 @@ export default function Page() {
 
       <main>
         <section aria-labelledby="experience" className="py-16 sm:py-20">
-          {/* The visible titles are part of the carousel. */}
+          {/* Only for screen readers and search engines. */}
           <h2 id="experience" className="sr-only">
             Where I’ve worked
           </h2>
-          <div className="pb-14">
-            <LogoCarousel />
-          </div>
           <Timeline employers={EMPLOYERS} />
         </section>
 

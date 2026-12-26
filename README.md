@@ -47,11 +47,9 @@ One static page in `app/page.tsx`: a work experience timeline and a section
 about Helvety. Built with **Tailwind CSS** and set in Geist (`next/font`),
 always dark. Deployed with **Vercel** (`@vercel/analytics`).
 
-- `components/timeline.tsx`: the timeline.
-- `components/logo-carousel.tsx`: the logo of the current employer next to an
-  endless strip of past ones, animated in CSS only. The files are in
-  `public/logos/`, their sizes in `lib/site.ts`. The logos belong to their
-  owners.
+- `components/timeline.tsx`: the timeline, with the logo of each employer. The
+  files are in `public/logos/`, their sizes in `lib/site.ts`. The logos belong
+  to their owners.
 - `lib/site.ts`: all page content, metadata and JSON-LD. `llms.txt`, the sitemap
   and the manifest are generated from it. Update `SITE_LAST_MODIFIED` when the
   content changes.

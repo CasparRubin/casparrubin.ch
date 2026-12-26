@@ -12,6 +12,9 @@ function Month({ value }: { value: string }) {
   );
 }
 
+/** As dark as possible while the text keeps a contrast of at least 4.5:1. */
+const PAST_SECONDARY = "text-muted-foreground/75";
+
 /** Marks the current job, brighter than the past dates around it. */
 function Today() {
   return <span className="font-semibold text-foreground">today</span>;
@@ -34,20 +37,46 @@ function formatDuration(from: string, to?: string) {
     .join(" & ");
 }
 
+/**
+ * The file is used as a mask, so that the logo takes the background colour.
+ * Decorative, because the name is right next to it.
+ */
+function EmployerLogo({
+  logo: { src, width, height },
+  current,
+}: {
+  logo: Employer["logo"];
+  current: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`mt-4 block shrink-0 ${current ? "bg-foreground sm:mt-0" : "bg-muted-foreground/60 sm:mt-1"}`}
+      style={{
+        width: `${width / 16}rem`,
+        height: `${height / 16}rem`,
+        mask: `url(${src}) center / contain no-repeat`,
+      }}
+    />
+  );
+}
+
 /** Work history, newest first, on one continuous line. */
 export function Timeline({ employers }: { employers: readonly Employer[] }) {
   return (
     <ol>
-      {employers.map(({ name, unit, roles }) => {
+      {employers.map(({ name, logo, unit, roles }) => {
         const { from } = roles[roles.length - 1];
         const { to } = roles[0];
         const start = from.slice(0, 4);
         const end = to?.slice(0, 4);
+        /* Everything in the past is one step darker than the current job. */
+        const secondary = end ? PAST_SECONDARY : "text-muted-foreground";
 
         return (
           <li
             key={name}
-            className="relative pb-12 pl-8 sm:grid sm:grid-cols-[7rem_1fr] sm:gap-x-16 sm:pl-0"
+            className={`relative pb-12 pl-8 sm:grid sm:grid-cols-[7rem_1fr] sm:gap-x-16 sm:pl-0 ${end ? "text-muted-foreground" : ""}`}
           >
             <span
               aria-hidden="true"
@@ -55,7 +84,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
             />
             <span
               aria-hidden="true"
-              className={`absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 bg-background ring-4 ring-background sm:left-[calc(9rem-6px)] ${end ? "border-muted-foreground" : "border-transparent"}`}
+              className={`absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 bg-background ring-4 ring-background sm:left-[calc(9rem-6px)] ${end ? "border-muted-foreground/75" : "border-transparent"}`}
             >
               {!end && (
                 <svg
@@ -72,17 +101,26 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
                 </svg>
               )}
             </span>
-            <div className="hidden text-sm text-muted-foreground tabular-nums sm:block sm:text-right">
+            <div
+              className={`hidden text-sm tabular-nums sm:block sm:text-right ${secondary}`}
+            >
               <p className="leading-7">
                 {start} – {end ?? <Today />}
               </p>
               <p className="font-mono text-xs">{formatDuration(from, to)}</p>
             </div>
             <div>
-              <h3 className="text-lg font-semibold tracking-tight">{name}</h3>
-              <p className="text-sm text-pretty text-muted-foreground">
-                {unit.join(" / ")}
-              </p>
+              <div className="sm:flex sm:items-start sm:justify-between sm:gap-8">
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight">
+                    {name}
+                  </h3>
+                  <p className={`text-sm text-pretty ${secondary}`}>
+                    {unit.join(" / ")}
+                  </p>
+                </div>
+                <EmployerLogo logo={logo} current={!end} />
+              </div>
               <ul className="mt-4 space-y-4 md:space-y-2">
                 {roles.map(({ title, from, to }) => (
                   <li
@@ -92,7 +130,7 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
                     <p>{title}</p>
                     {/* A single role has the same dates as the left column. */}
                     <p
-                      className={`mt-1 font-mono text-xs whitespace-nowrap text-muted-foreground md:mt-0 ${roles.length === 1 ? "sm:hidden" : ""}`}
+                      className={`mt-1 font-mono text-xs whitespace-nowrap md:mt-0 ${secondary} ${roles.length === 1 ? "sm:hidden" : ""}`}
                     >
                       <Month value={from} /> –{" "}
                       {to ? <Month value={to} /> : <Today />}
@@ -111,9 +149,9 @@ export function Timeline({ employers }: { employers: readonly Employer[] }) {
         />
         <span
           aria-hidden="true"
-          className="absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 border-muted-foreground bg-background sm:left-[calc(9rem-6px)]"
+          className="absolute top-[calc(0.875rem-6.5px)] left-0 size-[13px] rounded-full border-2 border-muted-foreground/75 bg-background sm:left-[calc(9rem-6px)]"
         />
-        <p className="text-lg tracking-tight text-muted-foreground">Studies</p>
+        <p className={`text-lg tracking-tight ${PAST_SECONDARY}`}>Studies</p>
       </li>
     </ol>
   );
